@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import {
+  Activity,
+  ArrowRightLeft,
+  Check,
+  CircleAlert,
+  Clock3,
+  Globe2,
+  House,
+  UserRound,
+  UsersRound,
+  X,
+} from "lucide-react";
+import { dayTime } from "./catalog";
+import { type Action } from "./engine";
+import { Economy } from "./economy";
+import { Exchange, Home, sectors, World } from "./finance";
+import { Community, Profile } from "./social";
+import { buzz, telegram, useGame } from "./state";
+import { Mark } from "./visuals";
+import "./style.css";
+const nav = [
+  ["home", "Главная", House],
+  ["exchange", "Биржа", ArrowRightLeft],
+  ["world", "Мир", Globe2],
+  ["community", "Сообщество", UsersRound],
+  ["profile", "Профиль", UserRound],
+] as const;
+const read = () => window.location.hash.slice(1).replace(/^\//, "") || "home";
+function App() {
+  const { g, act: dispatch } = useGame(),
+    [path, setPath] = useState(read),
+    [notice, setNotice] = useState<{ msg: string; error: boolean } | null>(
+      null,
+    );
+  const [root, sub] = path.split("/"),
+    tab = nav.some((a) => a[0] === root) ? root : "home";
+  useEffect(() => {
+    const change = () => {
+      setPath(read());
+      setNotice(null);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    if (!telegram())
+      document
+        .querySelector('script[src*="telegram.org/js"]')
+        ?.addEventListener("load", telegram, { once: true });
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        const s = useGame.getState();
+        s.tick(s.g.speed);
+      }
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("hashchange", change);
+    };
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(null), 3400);
+    return () => clearTimeout(id);
+  }, [notice]);
+  function go(p: string) {
+    buzz();
+    window.location.hash = "/" + p;
+  }
+  function act(type: string, i = 0, q = 1, text = "") {
+    try {
+      dispatch({ type, i, q, text } as Action);
+      buzz();
+      if (!["star", "speed", "haptic", "group", "friend"].includes(type))
+        setNotice({
+          msg: "Готово · " + useGame.getState().g.history[0].label,
+          error: false,
+        });
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Операция не выполнена.";
+      setNotice({ msg, error: true });
+      window.dispatchEvent(new CustomEvent("game-error", { detail: msg }));
+      return false;
+    }
+  }
+  const props = { g, act, go };
+  return (
+    <MotionConfig reducedMotion="user">
+      <header>
+        <div className="topbar">
+          <button
+            onClick={() => go("home")}
+            className="brand"
+            aria-label="CRYPTO WONE — главная"
+          >
+            <Mark />
+            <span>
+              CRYPTO <b>WONE</b>
+            </span>
+          </button>
+          <div className="headerRight">
+            <span className="demo">
+              <span />
+              Демо-режим
+            </span>
+            <button
+              className="account"
+              aria-label="Открыть профиль"
+              onClick={() => go("profile")}
+            >
+              <UserRound size={18} />
+            </button>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div className="sessionline">
+          <span>
+            <Activity size={14} /> Экономический симулятор
+          </span>
+          <button onClick={() => go("profile/settings")}>
+            <Clock3 size={13} />
+            {dayTime(g.min)} <b>×{g.speed}</b>
+          </button>
+        </div>
+        <motion.div
+          key={path}
+          initial={{ opacity: 0.3, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
+        >
+          {tab === "home" ? (
+            <Home {...props} />
+          ) : tab === "exchange" ? (
+            <Exchange
+              {...props}
+              selected={sub !== undefined ? Number(sub) : 0}
+            />
+          ) : tab === "world" ? (
+            sectors.some((s) => s.id === sub) ? (
+              <Economy {...props} id={sub} />
+            ) : (
+              <World go={go} />
+            )
+          ) : tab === "community" ? (
+            <Community {...props} />
+          ) : (
+            <Profile {...props} settings={sub === "settings"} />
+          )}
+        </motion.div>
+        <footer>
+          <span>CRYPTO WONE · Игровая экономика</span>
+          <a
+            href="https://www.tradingview.com/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lightweight Charts™ by TradingView
+          </a>
+        </footer>
+      </main>
+      <nav aria-label="Основная навигация">
+        {nav.map(([id, name, Icon]) => (
+          <button
+            key={id}
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => go(id)}
+          >
+            {tab === id && (
+              <motion.span
+                layoutId="current-tab"
+                className="navpill"
+                transition={{ type: "spring", stiffness: 440, damping: 36 }}
+              />
+            )}
+            <Icon size={18} />
+            <span>{name}</span>
+          </button>
+        ))}
+      </nav>
+      <AnimatePresence>
+        {notice && (
+          <motion.div
+            key={notice.msg}
+            role="status"
+            className="toast"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            {notice.error ? <CircleAlert size={16} /> : <Check size={16} />}{" "}
+            {notice.msg}
+            <button
+              className="iconbtn"
+              aria-label="Скрыть"
+              onClick={() => setNotice(null)}
+            >
+              <X size={15} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
