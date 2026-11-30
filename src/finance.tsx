@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useTelegramIdentity } from "./identity";
 import {
   News,
   quickOptions,
@@ -54,17 +54,7 @@ export function Home({ g, go, act }: Props) {
     step = Math.floor(g.min / 5);
   const idx = (n: number) =>
     coins.reduce((s, _, i) => s + (100 * quote(i, n)) / quote(i, -288), 0) / 8;
-  const readName = () =>
-    window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name
-      ?.trim()
-      .slice(0, 32);
-  const [name, setName] = useState(readName);
-  useEffect(() => {
-    const sdk = document.querySelector('script[src*="telegram.org/js"]');
-    const update = () => setName(readName());
-    sdk?.addEventListener("load", update);
-    return () => sdk?.removeEventListener("load", update);
-  }, []);
+  const { firstName: name } = useTelegramIdentity();
   const priorCapital =
     g.equity.find((point) => point.t >= g.min - 1440)?.v ?? net;
   const change = net - priorCapital;

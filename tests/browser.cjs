@@ -271,12 +271,10 @@ const fs = require("node:fs");
     await dialog().getByRole("heading", { name: "Работа у NPC" }).waitFor();
     await dialog().getByRole("button", { name: "Закрыть" }).click();
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    const flakes = page.locator(".winter-snow i:visible");
+    const canvas = page.locator("canvas.winter-snow");
     await page.setViewportSize({ width: 1280, height: 800 });
-    assert.equal(await flakes.count(), 72);
-    assert.equal(await flakes.first().evaluate((flake) => getComputedStyle(flake).animationName), "winter-fall");
+    await canvas.waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal(await flakes.count(), 34);
     assert.match(await page.locator(".winter-doors button").first().evaluate((button) => getComputedStyle(button).backgroundImage), /data:image\/svg\+xml/);
     await go("profile/settings");
     const snow = page.getByRole("switch", { name: "Падающий снег" });
@@ -287,10 +285,9 @@ const fs = require("node:fs");
     await snow.click();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const firstFlake = flakes.first();
-    const initialTransform = await firstFlake.evaluate((flake) => getComputedStyle(flake).transform);
-    await page.waitForTimeout(280);
-    assert.notEqual(await firstFlake.evaluate((flake) => getComputedStyle(flake).transform), initialTransform);
+    const frame = await canvas.evaluate((element) => element.toDataURL());
+    await page.waitForTimeout(300);
+    assert.notEqual(await canvas.evaluate((element) => element.toDataURL()), frame);
     await go("profile/settings");
     const notifications = page.getByRole("switch", { name: "Уведомления" });
     await notifications.click();
@@ -305,12 +302,28 @@ const fs = require("node:fs");
       .getByLabel("Карточка капитала")
       .getByText("Доступно", { exact: true })
       .waitFor();
+    await page.route("https://example.test/avatar.svg", (route) => route.fulfill({
+      contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>',
+    }));
+    await page.route("https://telegram.org/js/telegram-web-app.js", (route) => route.fulfill({
+      contentType: "application/javascript",
+      body: 'window.Telegram = { WebApp: { ready(){}, platform:"unknown", initDataUnsafe:{user:{first_name:"Мира",last_name:"Север",username:"mira_snow",photo_url:"https://example.test/avatar.svg"}} } };',
+    }));
+    await go("profile");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{ name:"Мира Север" }).waitFor();
+    await page.getByText("@mira_snow",{exact:true}).waitFor();
+    assert.equal(await page.locator(".player-avatar img").count(), 2);
+    await page.waitForFunction(() => [...document.querySelectorAll(".player-avatar img")].every((img)=>img.complete && img.naturalWidth>0));
+    await page.unroute("https://telegram.org/js/telegram-web-app.js");
+    await page.unroute("https://example.test/avatar.svg");
     assert.deepEqual(errors, []);
     if (process.env.SCREEN_DIR) {
       fs.mkdirSync(process.env.SCREEN_DIR, { recursive: true });
       for (const [route, width] of [
         ["home", 1280],
         ["home", 390],
+        ["profile", 390],
         ["earn", 390],
         ["world/regions", 390],
         ["world/realty", 390],

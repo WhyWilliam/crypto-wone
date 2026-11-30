@@ -2,40 +2,13 @@
   --button-frost: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2066%2022%22%3E%3Cpath%20fill%3D%22%23d9e9f3%22%20fill-opacity%3D%22.85%22%20d%3D%22M1%200h65v8l-6%202-5-3-4%202-5-4-5%202-5-4-5%202-6-3-6%201-6-2-5%201z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f8fcff%22%20stroke-opacity%3D%22.85%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20d%3D%22m39%204%204%206%204%201m5-5%201%206%205%204m-3-9%206%204%205-1m-31-8%203%205-1%202%22%2F%3E%3Cg%20fill%3D%22%23eff8ff%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%226%22%20r%3D%22.8%22%2F%3E%3Ccircle%20cx%3D%2241%22%20cy%3D%2213%22%20r%3D%22.9%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2210%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2253%22%20cy%3D%2216%22%20r%3D%22.65%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2217%22%20r%3D%221.1%22%2F%3E%3Ccircle%20cx%3D%2258%22%20cy%3D%2220%22%20r%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%2265%22%20cy%3D%2213%22%20r%3D%22.8%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%224%22%20r%3D%22.65%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 }
 
-/* The in-game snow switch controls these particles independently of other motion. */
 .winter-snow {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 12;
-  overflow: hidden;
   pointer-events: none;
-}
-.winter-snow i {
-  position: absolute;
-  top: var(--flake-rest);
-  width: var(--flake-size);
-  height: var(--flake-size);
-  border-radius: 50%;
-  background: #f3f9ff;
-  opacity: var(--flake-opacity);
-  color: #f3f9ff;
-  filter: drop-shadow(0 0 1px #071019);
-}
-.winter-snow i.snow-crystal { background: transparent; }
-.snow-crystal svg { display: block; width: 100%; height: 100%; }
-.winter-snow i {
-  animation: winter-fall linear infinite;
-  animation-play-state: running;
-}
-@keyframes winter-fall {
-  from { transform: translate3d(0, -100vh, 0); }
-  to { transform: translate3d(var(--snow-drift), 100vh, 0); }
-}
-@media (min-width: 691px) {
-  .winter-snow i { width: var(--desktop-flake-size); height: var(--desktop-flake-size); }
-}
-@media (max-width: 690px) {
-  .winter-snow i:nth-child(n + 35) { display: none; }
 }
 .winter-home {
   padding-top: clamp(20px, 4vw, 47px);
@@ -306,3 +279,36 @@ header.home-header .topbar {
       linear-gradient(160deg, #b5d2e235, #ffffff04 46%), #101315;
   }
 }
+
+.account > .player-avatar { width: 100%; height: 100%; font-size: .76rem; }
+.account { padding: 0; }
+.player-avatar {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #40484e, #16191c);
+  color: #f4f7fa;
+  font-weight: 700;
+}
+.player-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.player-card {
+  padding: clamp(16px, 4vw, 28px);
+  margin: 0 0 17px;
+  border: 1px solid #3d454a;
+  border-radius: 23px;
+  background: linear-gradient(145deg, #1d2226, #0b0c0d 68%);
+  box-shadow: inset 0 1px #ffffff1a;
+}
+.player-card-identity { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+.player-card .player-avatar { width: 62px; border: 1px solid #c4d8e260; font-size: 1.16rem; }
+.player-card-names { flex: 1; min-width: 110px; overflow-wrap: anywhere; }
+.player-card-names h2 { font-size: 1.35rem; margin: 0; }
+.player-card-names p { margin: 3px 0 0; color: #aebcc6; }
+.player-title { border: 1px solid #ffffff24; border-radius: 999px; padding: 4px 10px; color: #cbd4da; font-size: .78rem; }
+.player-metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin: 18px 0 12px; }
+.player-metrics > div { border-top: 1px solid #ffffff1c; padding-top: 8px; display: grid; gap: 3px; }
+.player-metrics b { font-size: 1.06rem; }
+.player-card progress { display: block; width: 100%; height: 7px; }

@@ -49,6 +49,7 @@ import "./style.css";
 import "./expansion.css";
 import "./earn.css";
 import "./winter.css";
+import { PlayerAvatar, useTelegramIdentity } from "./identity";
 import { Snowfall } from "./winter";
 const Earn = lazy(() => import("./earn").then((m) => ({ default: m.Earn })));
 const Operations = lazy(() =>
@@ -66,6 +67,7 @@ const nav = [
 const read = () => window.location.hash.slice(1).replace(/^\//, "") || "home";
 function App() {
   const reduced = useReducedMotion();
+  const identity = useTelegramIdentity();
   const { g, act: dispatch } = useGame(),
     [path, setPath] = useState(read),
     [notice, setNotice] = useState<{ msg: string; error: boolean } | null>(
@@ -180,7 +182,7 @@ function App() {
               aria-label="Открыть профиль"
               onClick={() => go("profile")}
             >
-              <UserRound size={18} />
+              <PlayerAvatar identity={identity}/>
             </button>
           </div>
         </div>

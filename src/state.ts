@@ -71,12 +71,19 @@ export const useGame = create<{
     },
   ),
 );
+export interface TelegramUser {
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  photo_url?: string;
+}
+
 interface MiniApp {
   ready(): void;
   expand(): void;
   isVersionAtLeast(v: string): boolean;
   platform?: string;
-  initDataUnsafe?: { user?: { first_name?: string } };
+  initDataUnsafe?: { user?: TelegramUser };
   setHeaderColor(c: string): void;
   setBackgroundColor(c: string): void;
   HapticFeedback?: { impactOccurred(s: string): void };

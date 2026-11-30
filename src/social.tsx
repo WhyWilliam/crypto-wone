@@ -1,3 +1,4 @@
+import { PlayerAvatar, useTelegramIdentity } from "./identity";
 import { Empire } from "./overview";
 import { Careers, Corporation } from "./corporation";
 import { professionNames, goods } from "./district";
@@ -12,7 +13,6 @@ import {
   Medal,
   MessageCircle,
   Settings2,
-  UserRound,
   UsersRound,
 } from "lucide-react";
 import { coins, dayTime, firms, money, people, realty, rigs } from "./catalog";
@@ -304,6 +304,7 @@ export function Profile({
   go,
   settings,
 }: { settings: boolean } & Props) {
+  const identity = useTelegramIdentity();
   const [tab, setTab] = useState(settings ? 2 : 0),
     [modal, setModal] = useState("");
   const level = Math.floor(g.xp / 100) + 1,
@@ -334,24 +335,22 @@ export function Profile({
         <span className="rule" /> ЛИЧНЫЙ КАБИНЕТ
       </div>
       <h1>Профиль</h1>
-      <div className="profiletop panel">
-        <span className="avatar">
-          <UserRound size={30} />
-        </span>
-        <div>
-          <h2>
-            {level < 3
-              ? "Управляющий"
-              : level < 6
-                ? "Предприниматель"
-                : "Промышленный магнат"}
-          </h2>
-          <p>
-            Уровень {level} · {g.xp} XP · Репутация {reputation}
-          </p>
-          <progress max="100" value={g.xp % 100} />
+      <section className="player-card" aria-label="Карточка игрока">
+        <div className="player-card-identity">
+          <PlayerAvatar identity={identity}/>
+          <div className="player-card-names">
+            <h2>{identity.name}</h2>
+            {identity.username && <p>@{identity.username}</p>}
+          </div>
+          <span className="player-title">{level < 3 ? "Управляющий" : level < 6 ? "Предприниматель" : "Промышленный магнат"}</span>
         </div>
-      </div>
+        <div className="player-metrics">
+          <div><small>Уровень</small><b>{level}</b></div>
+          <div><small>Опыт</small><b>{money(g.xp)} XP</b></div>
+          <div><small>Репутация</small><b>{money(reputation)}</b></div>
+        </div>
+        <progress aria-label="Прогресс до следующего уровня" max={100} value={g.xp % 100}/>
+      </section>
       <Seg
         items={["Статистика", "Инвентарь", "Настройки"]}
         value={tab}

@@ -1,30 +1,72 @@
-import { memo, type CSSProperties } from "react";
-
-const flakes = Array.from(
-  { length: 72 },
-  (_, index) =>
-    ({
-      left: ((index * 47 + 11) % 101) + "%",
-      "--flake-size": 2 + (index % 4) * 0.8 + "px",
-      "--desktop-flake-size": (index % 9 === 0 ? 12 : 3 + (index % 4) * 1.2) + "px",
-      "--flake-rest": ((index * 31 + 16) % 96) + "%",
-      animationDuration: 10 + ((index * 7) % 13) + "s",
-      animationDelay: -((index * 11) % 29) + "s",
-      "--snow-drift": ((index % 5) - 2) * 22 + "px",
-      "--flake-opacity": 0.47 + (index % 4) * 0.11,
-    }) as CSSProperties,
-);
+import { memo, useEffect, useRef } from "react";
 
 export const Snowfall = memo(function Snowfall() {
-  return (
-    <div className="winter-snow" aria-hidden="true">
-      {flakes.map((style, index) => (
-        <i key={index} style={style} className={index % 9 === 0 ? "snow-crystal" : undefined}>
-          {index % 9 === 0 && <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35">
-            <path d="M8 1v14M2 4.5l12 7m0-7-12 7M5.5 2.8 8 5l2.5-2.2m-5 10.4L8 11l2.5 2.2"/>
-          </svg>}
-        </i>
-      ))}
-    </div>
-  );
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+
+    let width = 0;
+    let height = 0;
+    let last = performance.now();
+    let timer: number | undefined;
+    let flakes: { x: number; y: number; size: number; speed: number; phase: number }[] = [];
+
+    function draw() {
+      if (!context) return;
+      const now = performance.now();
+      const elapsed = Math.min((now - last) / 1000, 0.12);
+      last = now;
+      context.clearRect(0, 0, width, height);
+      for (const flake of flakes) {
+        flake.y += elapsed * flake.speed;
+        if (flake.y > height + 4) flake.y = -4;
+        const x = flake.x + Math.sin(now / 1700 + flake.phase) * 16;
+        context.fillStyle = flake.size > 2 ? "#eff8ffd4" : "#eff8ff85";
+        context.beginPath();
+        context.arc(x, flake.y, flake.size, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    function resize() {
+      if (!canvas || !context) return;
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      const desktop = width >= 691;
+      flakes = Array.from({ length: desktop ? 72 : 34 }, () => ({
+        x: Math.random() * width, y: Math.random() * height,
+        size: (desktop ? 1.5 : 0.9) + Math.random() * (desktop ? 1.9 : 1.5),
+        speed: 27 + Math.random() * 57, phase: Math.random() * Math.PI * 2,
+      }));
+      draw();
+    }
+
+    function syncVisibility() {
+      window.clearInterval(timer);
+      if (document.visibilityState !== "hidden") {
+        last = performance.now();
+        draw();
+        timer = window.setInterval(draw, 1000 / 40);
+      }
+    }
+
+    resize();
+    syncVisibility();
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, []);
+
+  return <canvas className="winter-snow" ref={canvasRef} aria-hidden="true" />;
 });
