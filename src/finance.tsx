@@ -1,3 +1,4 @@
+import { CapitalCard } from "./capitalCard";
 import { useTelegramIdentity } from "./identity";
 import {
   News,
@@ -9,8 +10,6 @@ import {
 import { ItemImage, Field, Filter, Metrics } from "./controls";
 import { useState } from "react";
 import {
-  Eye,
-  EyeOff,
   Map,
   ClipboardList,
   FlaskConical,
@@ -29,7 +28,7 @@ import {
 } from "lucide-react";
 import { coins, dayTime, events, money, people } from "./catalog";
 import { capital, eventId, hourly, price, quote } from "./engine";
-import { AnimatedMoney, Chart, Mark } from "./visuals";
+import { Chart } from "./visuals";
 import {
   CoinIcon,
   CoinRow,
@@ -69,7 +68,9 @@ export function Home({ g, go, act }: Props) {
         </div>
         <button
           className="outline winter-clock"
-          aria-label={"Настройки симуляции · " + dayTime(g.min) + " · ×" + g.speed}
+          aria-label={
+            "Настройки симуляции · " + dayTime(g.min) + " · ×" + g.speed
+          }
           onClick={() => go("profile/settings")}
         >
           <Snowflake size={15} /> <span>{dayTime(g.min)}</span>{" "}
@@ -78,37 +79,11 @@ export function Home({ g, go, act }: Props) {
       </div>
       <div className="capital-row">
         <div className="winter-wallet">
-          <section className="capital-card" aria-label="Карточка капитала">
-            <div className="capital-card-brand">
-              <Mark size={24} />
-              <span>
-                CRYPTO <b>WONE</b>
-              </span>
-            </div>
-            <img
-              className="wallet-landscape"
-              src="./winter-ridges.svg"
-              alt=""
-              aria-hidden="true"
-            />
-            <div className="capital-card-bottom">
-              <div>
-                <div className="capital-card-label">Доступно</div>
-                <div className="capital-card-amount">
-                  {g.cashHidden ? "••••" : <AnimatedMoney value={g.cash} />}{" "}
-                  <small>W</small>
-                </div>
-              </div>
-              <button
-                className="iconbtn"
-                type="button"
-                aria-label={g.cashHidden ? "Показать баланс" : "Скрыть баланс"}
-                onClick={() => act("privacy")}
-              >
-                {g.cashHidden ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </section>
+          <CapitalCard
+            cash={g.cash}
+            hidden={g.cashHidden}
+            onPrivacy={() => act("privacy")}
+          />
           <div className="winter-summary">
             <div>
               <small>Капитал</small>
@@ -116,7 +91,8 @@ export function Home({ g, go, act }: Props) {
               {!!change && !g.cashHidden && (
                 <small className={change > 0 ? "pos" : "neg"}>
                   {change > 0 ? "+" : ""}
-                  {money(change, 2)} W {g.min < 1440 ? "с начала игры" : "за 24 ч"}
+                  {money(change, 2)} W{" "}
+                  {g.min < 1440 ? "с начала игры" : "за 24 ч"}
                 </small>
               )}
             </div>

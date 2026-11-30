@@ -275,7 +275,13 @@ const fs = require("node:fs");
     await page.setViewportSize({ width: 1280, height: 800 });
     await canvas.waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.match(await page.locator(".winter-doors button").first().evaluate((button) => getComputedStyle(button).backgroundImage), /data:image\/svg\+xml/);
+    assert.match(
+      await page
+        .locator(".winter-doors button")
+        .first()
+        .evaluate((button) => getComputedStyle(button).backgroundImage),
+      /data:image\/svg\+xml/,
+    );
     await go("profile/settings");
     const snow = page.getByRole("switch", { name: "Падающий снег" });
     await snow.click();
@@ -287,7 +293,10 @@ const fs = require("node:fs");
     await page.emulateMedia({ reducedMotion: "reduce" });
     const frame = await canvas.evaluate((element) => element.toDataURL());
     await page.waitForTimeout(300);
-    assert.notEqual(await canvas.evaluate((element) => element.toDataURL()), frame);
+    assert.notEqual(
+      await canvas.evaluate((element) => element.toDataURL()),
+      frame,
+    );
     await go("profile/settings");
     const notifications = page.getByRole("switch", { name: "Уведомления" });
     await notifications.click();
@@ -302,19 +311,67 @@ const fs = require("node:fs");
       .getByLabel("Карточка капитала")
       .getByText("Доступно", { exact: true })
       .waitFor();
-    await page.route("https://example.test/avatar.svg", (route) => route.fulfill({
-      contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>',
-    }));
-    await page.route("https://telegram.org/js/telegram-web-app.js", (route) => route.fulfill({
-      contentType: "application/javascript",
-      body: 'window.Telegram = { WebApp: { ready(){}, platform:"unknown", initDataUnsafe:{user:{first_name:"Мира",last_name:"Север",username:"mira_snow",photo_url:"https://example.test/avatar.svg"}} } };',
-    }));
+    await press("Оформление карты");
+    await press("Титан");
+    await press("Применить дизайн");
+    assert.equal(
+      await page.getByLabel("Карточка капитала").getAttribute("data-design"),
+      "silver",
+    );
+    await press("Оформление карты");
+    await press("Моё фото");
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 100;
+      canvas.height = 80;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#a75644";
+      ctx.fillRect(0, 0, 100, 80);
+      return canvas.toDataURL().split(",")[1];
+    });
+    await page
+      .getByLabel("Фото для карты")
+      .setInputFiles({
+        name: "card.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(png, "base64"),
+      });
+    await page
+      .getByLabel("Предпросмотр карты")
+      .locator("img.card-photo")
+      .waitFor();
+    await press("Применить дизайн");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal(
+      await page.getByLabel("Карточка капитала").getAttribute("data-design"),
+      "custom",
+    );
+    await page
+      .getByLabel("Карточка капитала")
+      .locator("img.card-photo")
+      .waitFor();
+    await page.route("https://example.test/avatar.svg", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>',
+      }),
+    );
+    await page.route("https://telegram.org/js/telegram-web-app.js", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: 'window.Telegram = { WebApp: { ready(){}, platform:"unknown", initDataUnsafe:{user:{first_name:"Мира",last_name:"Север",username:"mira_snow",photo_url:"https://example.test/avatar.svg"}} } };',
+      }),
+    );
     await go("profile");
-    await page.reload({waitUntil:"domcontentloaded"});
-    await page.getByRole("heading",{ name:"Мира Север" }).waitFor();
-    await page.getByText("@mira_snow",{exact:true}).waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Мира Север" }).waitFor();
+    await page.getByText("@mira_snow", { exact: true }).waitFor();
     assert.equal(await page.locator(".player-avatar img").count(), 2);
-    await page.waitForFunction(() => [...document.querySelectorAll(".player-avatar img")].every((img)=>img.complete && img.naturalWidth>0));
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll(".player-avatar img")].every(
+        (img) => img.complete && img.naturalWidth > 0,
+      ),
+    );
     await page.unroute("https://telegram.org/js/telegram-web-app.js");
     await page.unroute("https://example.test/avatar.svg");
     assert.deepEqual(errors, []);
