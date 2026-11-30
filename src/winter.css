@@ -1,37 +1,36 @@
-/* Snow uses a fixed pool of compositor-friendly particles. */
+/* A visible static field also serves clients that suspend animations. */
 .winter-snow {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  z-index: 12;
   overflow: hidden;
   pointer-events: none;
-  --snow-scale: 1;
-  --snow-brightness: 1;
 }
 .winter-snow i {
   position: absolute;
-  top: -8px;
-  width: calc(var(--flake-size) * var(--snow-scale));
-  height: calc(var(--flake-size) * var(--snow-scale));
-  opacity: calc(var(--flake-opacity) * var(--snow-brightness));
+  top: var(--flake-rest);
+  width: var(--flake-size);
+  height: var(--flake-size);
   border-radius: 50%;
-  background: #f6fbff;
-  animation: winter-fall linear infinite;
+  background: #f3f9ff;
+  opacity: var(--flake-opacity);
+  color: #f3f9ff;
+  filter: drop-shadow(0 0 1px #071019);
+}
+.winter-snow i.snow-crystal { background: transparent; }
+.snow-crystal svg { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .winter-snow i { animation: winter-fall linear infinite; }
 }
 @keyframes winter-fall {
-  to {
-    transform: translate3d(var(--snow-drift), calc(100vh + 16px), 0);
-    transform: translate3d(var(--snow-drift), calc(100dvh + 16px), 0);
-  }
+  from { transform: translate3d(0, -100vh, 0); }
+  to { transform: translate3d(var(--snow-drift), 100vh, 0); }
 }
 @media (min-width: 691px) {
-  .winter-snow {
-    --snow-scale: 1.45;
-    --snow-brightness: 1.55;
-  }
+  .winter-snow i { width: var(--desktop-flake-size); height: var(--desktop-flake-size); }
 }
 @media (max-width: 690px) {
-  .winter-snow i:nth-child(n + 27) { display: none; }
+  .winter-snow i:nth-child(n + 35) { display: none; }
 }
 .winter-home {
   padding-top: clamp(20px, 4vw, 47px);
@@ -162,6 +161,7 @@
 .quick button {
   border-radius: 17px;
   background:
+    url("/button-frost.svg") right top / 61px 20px no-repeat,
     radial-gradient(ellipse at 18% 0%, #d8e7ed38, transparent 46%),
     radial-gradient(ellipse at 84% 0%, #d9e6ef21, transparent 33%),
     linear-gradient(160deg, #ffffff12, #ffffff03 50%, #ffffff09), #0d1011;
@@ -194,6 +194,7 @@ nav {
 nav .navpill {
   border-radius: 20px;
   background:
+    url("/button-frost.svg") right top / 45px 15px no-repeat,
     radial-gradient(ellipse at 22% 0%, #deefff39, transparent 48%),
     linear-gradient(157deg, #ffffff22, #ffffff06 50%, #ffffff15), #191d20;
   box-shadow: inset 0 1px #ffffff37;
@@ -255,7 +256,7 @@ header.home-header .topbar {
   .winter-snow i {
     top: var(--flake-rest);
     animation: none;
-    opacity: calc(var(--flake-opacity) * 0.5);
+    opacity: var(--flake-opacity);
   }
   .outline,
   .account,
@@ -274,6 +275,14 @@ header.home-header .topbar {
 
 .module-coin .earn-button {
   background:
+    url("/button-frost.svg") center 7% / 57% auto no-repeat,
     radial-gradient(ellipse at 33% 0%, #dceafa28, transparent 43%),
     radial-gradient(ellipse at 33% 18%, #303234, #161719 48%, #080909 77%);
+}
+
+.primary {
+  background-image: url("/button-frost.svg");
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: 47px 15px;
 }
