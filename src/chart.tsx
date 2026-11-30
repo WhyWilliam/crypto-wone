@@ -191,7 +191,7 @@ export default function TradingChart({
       const step = Math.floor(game.min / 5);
       const initial = priorStep === undefined || step < priorStep;
       if (kind === "equity") {
-        const last = game.equity.at(-1)!;
+        const last = game.equity[game.equity.length - 1];
         const start = Math.max(0, last.t - interval);
         const values = game.equity
           .filter((p) => p.t >= start)

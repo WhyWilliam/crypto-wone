@@ -1,12 +1,4 @@
-import {
-  Component,
-  type ReactNode,
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AnimatePresence,
@@ -29,28 +21,11 @@ import {
 } from "lucide-react";
 import { dayTime } from "./catalog";
 import { type Action } from "./engine";
-const Economy = lazy(() =>
-  import("./economy").then((m) => ({ default: m.Economy })),
-);
-const Market = lazy(() =>
-  import("./exchangeWorld").then((m) => ({ default: m.Market })),
-);
-const RegionPage = lazy(() =>
-  import("./exchangeWorld").then((m) => ({ default: m.RegionPage })),
-);
-const OrderBook = lazy(() =>
-  import("./exchangeWorld").then((m) => ({ default: m.OrderBook })),
-);
-const Science = lazy(() =>
-  import("./exchangeWorld").then((m) => ({ default: m.Science })),
-);
+import { Economy } from "./economy";
+import { Earn } from "./earn";
+import { Market, RegionPage, OrderBook, Science } from "./exchangeWorld";
 import { Exchange, Home, World } from "./finance";
-const Community = lazy(() =>
-  import("./social").then((m) => ({ default: m.Community })),
-);
-const Profile = lazy(() =>
-  import("./social").then((m) => ({ default: m.Profile })),
-);
+import { Community, Profile } from "./social";
 import { buzz, telegram, useGame, saveIssue } from "./state";
 import { Mark } from "./visuals";
 import "./style.css";
@@ -59,7 +34,6 @@ import "./earn.css";
 import "./winter.css";
 import { PlayerAvatar, useTelegramIdentity } from "./identity";
 import { Snowfall } from "./winter";
-const Earn = lazy(() => import("./earn").then((m) => ({ default: m.Earn })));
 import { Operations } from "./operations";
 
 class PageBoundary extends Component<
@@ -240,53 +214,46 @@ function App() {
             </div>
           )}
           <PageBoundary key={path}>
-            <Suspense
-              fallback={
-                <div className="skeleton" aria-label="Загрузка раздела" />
-              }
+            <motion.div
+              initial={reduced ? false : { y: 5 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
             >
-              <motion.div
-                key={path}
-                initial={reduced ? false : { opacity: 0, y: 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
-              >
-                {tab === "home" ? (
-                  <Home {...props} />
-                ) : tab === "earn" ? (
-                  <Earn {...props} />
-                ) : tab === "exchange" ? (
-                  <Exchange
+              {tab === "home" ? (
+                <Home {...props} />
+              ) : tab === "earn" ? (
+                <Earn {...props} />
+              ) : tab === "exchange" ? (
+                <Exchange
+                  {...props}
+                  selected={sub !== undefined ? Number(sub) : 0}
+                />
+              ) : tab === "world" ? (
+                sub === "realty" || sub === "firms" ? (
+                  <Operations
                     {...props}
-                    selected={sub !== undefined ? Number(sub) : 0}
+                    property={sub === "realty"}
+                    objectId={Number(object)}
                   />
-                ) : tab === "world" ? (
-                  sub === "realty" || sub === "firms" ? (
-                    <Operations
-                      {...props}
-                      property={sub === "realty"}
-                      objectId={Number(object)}
-                    />
-                  ) : sub === "regions" ? (
-                    <RegionPage {...props} />
-                  ) : sub === "market" ? (
-                    <Market {...props} />
-                  ) : sub === "orders" ? (
-                    <OrderBook {...props} />
-                  ) : sub === "science" ? (
-                    <Science {...props} />
-                  ) : sub === "mining" ? (
-                    <Economy {...props} />
-                  ) : (
-                    <World go={go} />
-                  )
-                ) : tab === "community" ? (
-                  <Community {...props} />
+                ) : sub === "regions" ? (
+                  <RegionPage {...props} />
+                ) : sub === "market" ? (
+                  <Market {...props} />
+                ) : sub === "orders" ? (
+                  <OrderBook {...props} />
+                ) : sub === "science" ? (
+                  <Science {...props} />
+                ) : sub === "mining" ? (
+                  <Economy {...props} />
                 ) : (
-                  <Profile {...props} settings={sub === "settings"} />
-                )}
-              </motion.div>
-            </Suspense>
+                  <World go={go} />
+                )
+              ) : tab === "community" ? (
+                <Community {...props} />
+              ) : (
+                <Profile {...props} settings={sub === "settings"} />
+              )}
+            </motion.div>
           </PageBoundary>
           <footer>
             <span>CRYPTO WONE · Игровая экономика</span>

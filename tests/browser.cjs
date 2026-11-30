@@ -42,6 +42,37 @@ const fs = require("node:fs");
     const dialog = () => page.getByRole("dialog");
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Добро пожаловать" }).waitFor();
+    // Cached sessions must navigate even if an optional script is unavailable.
+    const recovery = await context.newPage();
+    await recovery.route("**/assets/chart-*.js", (route) => route.abort());
+    await recovery.goto(base, { waitUntil: "domcontentloaded" });
+    await recovery.getByText(/График недоступен/).waitFor();
+    await recovery
+      .getByRole("navigation")
+      .getByRole("button", { name: "Профиль" })
+      .click();
+    await recovery
+      .getByRole("heading", { name: "Профиль", exact: true })
+      .waitFor();
+    await recovery
+      .getByText("Капитал и история развития", { exact: true })
+      .click();
+    await recovery.getByText(/График недоступен/).waitFor();
+    await recovery
+      .getByRole("navigation")
+      .getByRole("button", { name: "Сообщество" })
+      .click();
+    await recovery
+      .getByRole("heading", { name: "Сообщество", exact: true })
+      .waitFor();
+    await recovery
+      .getByRole("navigation")
+      .getByRole("button", { name: "Профиль" })
+      .click();
+    await recovery
+      .getByRole("heading", { name: "Профиль", exact: true })
+      .waitFor();
+    await recovery.close();
     await page.evaluate((k) => {
       localStorage.setItem(
         k,

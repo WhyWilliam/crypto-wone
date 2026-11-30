@@ -1,3 +1,4 @@
+import { Component, type ReactNode } from "react";
 import { lazy, memo, Suspense, useEffect, useId, useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import { animate } from "motion";
@@ -158,7 +159,7 @@ export const Spark = memo(function Spark({
     .join(" ");
   return (
     <svg
-      className={"spark " + (data.at(-1)! >= data[0] ? "pos" : "neg")}
+      className={"spark " + (data[data.length - 1] >= data[0] ? "pos" : "neg")}
       viewBox="0 0 70 28"
       aria-hidden="true"
     >
@@ -185,8 +186,8 @@ function seriesUnchanged(previous: ChartProps, next: ChartProps) {
   if (next.kind !== "equity") {
     return Math.floor(previous.g.min / 5) === Math.floor(next.g.min / 5);
   }
-  const prior = previous.g.equity.at(-1);
-  const current = next.g.equity.at(-1);
+  const prior = previous.g.equity[previous.g.equity.length - 1];
+  const current = next.g.equity[next.g.equity.length - 1];
   return (
     previous.g.equity.length === next.g.equity.length &&
     prior?.t === current?.t &&
@@ -195,18 +196,39 @@ function seriesUnchanged(previous: ChartProps, next: ChartProps) {
   );
 }
 
+class ChartBoundary extends Component<
+  { children: ReactNode },
+  { unavailable: boolean }
+> {
+  state = { unavailable: false };
+  static getDerivedStateFromError() {
+    return { unavailable: true };
+  }
+  render() {
+    return this.state.unavailable ? (
+      <p role="status">
+        График недоступен. Его можно обновить, перезагрузив игру.
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
 export const Chart = memo(function Chart(props: ChartProps) {
   return (
-    <Suspense
-      fallback={
-        <div
-          className="graph chart-skeleton"
-          role="status"
-          aria-label="Загрузка графика"
-        />
-      }
-    >
-      <TradingChart {...props} />
-    </Suspense>
+    <ChartBoundary>
+      <Suspense
+        fallback={
+          <div
+            className="graph chart-skeleton"
+            role="status"
+            aria-label="Загрузка графика"
+          />
+        }
+      >
+        <TradingChart {...props} />
+      </Suspense>
+    </ChartBoundary>
   );
 }, seriesUnchanged);

@@ -201,6 +201,7 @@ export function Corporation({ g, act }: Pick<Props, "g" | "act">) {
   );
 }
 export function Careers({ g, go }: Pick<Props, "g" | "go">) {
+  const [capitalOpen, setCapitalOpen] = useState(false);
   return (
     <>
       <details className="panel fold">
@@ -232,9 +233,12 @@ export function Careers({ g, go }: Pick<Props, "g" | "go">) {
           ]}
         />
       </details>
-      <details className="panel fold">
+      <details
+        className="panel fold"
+        onToggle={(event) => setCapitalOpen(event.currentTarget.open)}
+      >
         <summary>Капитал и история развития</summary>
-        <Chart kind="equity" interval={1440} g={g} />
+        {capitalOpen && <Chart kind="equity" interval={1440} g={g} />}
         {g.history.slice(0, 10).map((h, i) => (
           <div key={i} className="lineitem">
             <span>{h.label}</span>
