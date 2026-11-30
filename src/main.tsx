@@ -15,8 +15,12 @@ import {
 } from "lucide-react";
 import { dayTime } from "./catalog";
 import { type Action } from "./engine";
-import { Economy } from "./economy";
-import { Exchange, Home, sectors, World } from "./finance";
+const Economy=lazy(()=>import("./economy").then(m=>({default:m.Economy})));
+const Market=lazy(()=>import("./exchangeWorld").then(m=>({default:m.Market})));
+const RegionPage=lazy(()=>import("./exchangeWorld").then(m=>({default:m.RegionPage})));
+const OrderBook=lazy(()=>import("./exchangeWorld").then(m=>({default:m.OrderBook})));
+const Science=lazy(()=>import("./exchangeWorld").then(m=>({default:m.Science})));
+import { Exchange, Home, World } from "./finance";
 import { Community, Profile } from "./social";
 import { buzz, telegram, useGame } from "./state";
 import { Mark } from "./visuals";
@@ -146,8 +150,8 @@ function App() {
               selected={sub !== undefined ? Number(sub) : 0}
             />
           ) : tab === "world" ? (
-            sub==="realty"||sub==="firms"?<Operations {...props} property={sub==="realty"} objectId={Number(object)}/>:sectors.some((s) => s.id === sub) ? (
-              <Economy {...props} id={sub} />
+            sub==="realty"||sub==="firms"?<Operations {...props} property={sub==="realty"} objectId={Number(object)}/>:sub==="regions"?<RegionPage {...props}/>:sub==="market"?<Market {...props}/>:sub==="orders"?<OrderBook {...props}/>:sub==="science"?<Science {...props}/>:sub==="mining" ? (
+              <Economy {...props} />
             ) : (
               <World go={go} />
             )

@@ -1,3 +1,4 @@
+import { ItemImage } from "./controls";
 import { useState } from "react";
 import {
   ArrowDownUp,
@@ -375,21 +376,7 @@ export function World({ go }: Pick<Props, "go">) {
         <Globe2 size={14} /> ИГРОВАЯ ЭКОНОМИКА
       </div>
       <h1>Мир</h1>
-      <div className="worldgrid">
-        {sectors.map(({ id, name, icon: Icon }, i) => (
-          <button
-            key={id}
-            className="panel sector"
-            onClick={() => go("world/" + id)}
-          >
-            <span className="largeicon">
-              <Icon size={28} />
-            </span>
-            <h2>{name}</h2>
-            <p>{descriptions[i]}</p>
-            <ChevronRight size={20} />
-          </button>
-        ))}
+      <div className="asset-grid">{[...sectors.map((s,i)=>({id:s.id,name:s.name,art:["farm","business-center","factory","components"][i],description:descriptions[i]})),{id:"regions",name:"Карта регионов",art:"land",description:"Земля, тарифы и транспортная сеть."},{id:"orders",name:"Контракты",art:"warehouse",description:"Заказы, тендеры и история поставок."},{id:"science",name:"Наука и патенты",art:"server",description:"Исследования, технологии и лицензии."}].map(s=><button className="asset-card" key={s.id} onClick={()=>go("world/"+s.id)}><ItemImage name={s.art}/><h2>{s.name}</h2><p>{s.description}</p></button>)}
       </div>
     </>
   );
