@@ -1,0 +1,46 @@
+.region-map {
+  overflow: hidden;
+  border: 1px solid #303030;
+  border-radius: 17px;
+  background: #080808;
+  color: #efefef;
+  isolation: isolate;
+}
+.region-map > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 25rem;
+}
+.map-zone, .map-building { cursor: pointer; outline: none; }
+.map-land { fill: #171717; transition: fill .24s ease; }
+.map-edge { fill: none; stroke: #666; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map-terrain { opacity: .48; }
+.map-zone[aria-pressed=true] .map-land { fill: #292929; }
+.map-zone[aria-pressed=true] .map-edge { stroke: #ddd; stroke-width: 1.4; }
+.map-zone:focus-visible .map-edge, .map-building:focus-visible .map-pin-ring { stroke: white; stroke-dasharray: 5 3; stroke-width: 2; }
+.map-zone-label { paint-order: stroke fill; stroke: #161616; stroke-width: 4; stroke-linejoin: round; fill: #d4d4d4; font: 600 17px/1 system-ui,sans-serif; letter-spacing: -.4px; }
+.map-zone[aria-pressed=true] .map-zone-label { fill: #fff; }
+.map-north { fill: #999; font: 600 13px/1 system-ui,sans-serif; }
+.map-select { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 7px; border-top: 1px solid #252525; }
+.map-select button { min-height: 42px; border: 1px solid transparent; border-radius: 11px; color: #a6a6a6; padding: 6px 8px; background: transparent; font-size: .81rem; line-height: 1.26; }
+.map-select button[aria-pressed=true] { border-color: #484848; color: #fff; background: #1a1a1a; }
+.map-buildings { border-top: 1px solid #252525; }
+.map-buildings summary, .map-buildings li button { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 15px; font-size: .86rem; }
+.map-buildings summary { cursor: pointer; list-style: none; }
+.map-buildings summary::-webkit-details-marker { display: none; }
+.map-buildings summary span, .map-buildings li svg { margin-left: auto; }
+.map-buildings summary span { color: #aaa; }
+.map-buildings ul { margin: 0; padding: 0; list-style: none; }
+.map-buildings li { border-top: 1px solid #222; }
+.map-buildings li button { width: 100%; justify-content: space-between; text-align: left; }
+@media(max-width: 490px) {
+  .map-zone-label { font-size: 20px; }
+  .map-select button { font-size: .77rem; }
+}
+@media(hover:hover) {
+  .map-zone:hover .map-edge, .map-building:hover .map-pin-ring { stroke: #eee; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .map-land { transition: none; }
+}

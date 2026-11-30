@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { migrateSave } from "./migration";
 import { advance, fresh, perform, type Action, type Game } from "./engine";
 export const useGame = create<{
   g: Game;
@@ -24,7 +25,8 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 1,
+      version: 2,
+      migrate: (saved) => ({g:migrateSave((saved as {g:Game}).g)}),
       partialize: (s) => ({ g: s.g }),
     },
   ),

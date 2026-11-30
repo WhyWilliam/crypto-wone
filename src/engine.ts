@@ -1,4 +1,6 @@
 import { coins, rigs, realty, firms, people } from "./catalog.ts";
+import { district, building, business, operate, closePeriod, special, leaseFactor, roomValue, roomBusy, roomLog, roomPrice, event, regions, cycleRate, cycleCost, idle, tradePrice, sharePrice, note, type Room, type Firm } from "./district.ts";
+export type { Room, Firm } from "./district.ts";
 export type Rig = {
   id: number;
   kind: number;
@@ -6,9 +8,8 @@ export type Rig = {
   wear: number;
   level: number;
   cool: number;
+  rentalUntil: number;
 };
-export type Room = { id: number; kind: number; level: number; tenant: boolean };
-export type Firm = { id: number; kind: number; level: number; stock: number };
 export type Log = { t: number; label: string; value: number };
 export type Game = ReturnType<typeof fresh>;
 const limit = 1440;
@@ -26,6 +27,7 @@ export function quote(i: number, step: number) {
 }
 export function fresh() {
   return {
+    ...district(),
     cash: 100000,
     min: 0,
     speed: 1,
@@ -52,7 +54,7 @@ export function fresh() {
     badges: [] as string[],
   };
 }
-export const eventId = (g: Game) => Math.floor(g.min / 240) % 6;
+export const eventId = (g: Game) => event(g);
 export const price = (g: Game, i: number) => quote(i, Math.floor(g.min / 5));
 export const rigCost = (g: Game, i: number) =>
   rigs[i][2] * (eventId(g) === 1 ? 1.2 : 1);
@@ -60,12 +62,8 @@ export const productPrice = (g: Game, i: number) =>
   firms[i][5] *
   (eventId(g) === 5 ? 1.25 : 1) *
   (g.contractUntil > g.min ? 1.12 : 1);
-export const occupancy = (g: Game, r: Room) =>
-  r.tenant
-    ? Math.min(1, 0.72 + (eventId(g) === 2 ? 0.18 : 0) + r.level * 0.035)
-    : 0;
-export const rent = (g: Game, r: Room) =>
-  realty[r.kind][2] * r.level * occupancy(g, r);
+export const occupancy = leaseFactor;
+export const rent = (g:Game,r:Room)=>r.rate*occupancy(g,r);
 export const upkeep = (r: Room) => realty[r.kind][3] * r.level;
 export const capacity = (g: Game, r: Room) =>
   r.tenant
@@ -75,51 +73,42 @@ export const capacity = (g: Game, r: Room) =>
 export function performance(g: Game, r: Rig) {
   const model = rigs[r.kind],
     power = model[4] * (1 + 0.14 * (r.level - 1)) + r.cool * 0.04;
+  const region=regions[g.rooms.find(room=>room.id===r.room)?.region??g.region];
   const temp = Math.max(
     38,
-    63 + model[4] * 4 + r.level * 3 + r.wear * 0.12 - r.cool * 7,
+    63 + region.climate - (g.tech.includes(2)?6:0) + model[4] * 4 + r.level * 3 + r.wear * 0.12 - r.cool * 7,
   );
   const hash =
     r.room === null
       ? 0
-      : model[3] *
+      : model[3] * (g.tech.includes(1)?1.1:1) *
         r.level *
         (1 - r.wear / 100) *
         Math.min(1, 72 / temp) *
         (eventId(g) === 4 ? 1.15 : 1);
   const units = hash * 0.003 * (eventId(g) === 3 ? 0.8 : 1);
   const tariff =
-    (eventId(g) === 0 ? 3 : 4) * (g.firms.some((f) => f.kind === 1) ? 0.7 : 1);
+    (eventId(g) === 0 ? 3 : 4) * region.energy * (g.tech.includes(0)?.88:1) * (g.firms.some((f) => f.kind === 1) ? 0.7 : 1);
   return { hash, temp, power, units, cost: hash > 0 ? power * tariff : 0 };
 }
 export function capital(g: Game) {
   return (
-    g.cash +
+    g.cash + g.treasury + g.auctions.filter(a=>a.status==="pending").reduce((n,a)=>n+a.bid,0) + g.listings.filter(l=>l.status==="open").reduce((n,l)=>n+l.qty*tradePrice(g,l.good),0) + g.goods.reduce((n,q,i)=>n+q*tradePrice(g,i),0) + g.shares.reduce((n,q,i)=>n+q*sharePrice(g,i),0) +
     g.holdings.reduce((v, q, i) => v + q * price(g, i), 0) +
     g.rooms.reduce(
-      (v, r) => v + realty[r.kind][1] * (0.8 + 0.15 * (r.level - 1)),
+      (v, r) => v + roomValue(r),
       0,
     ) +
     g.rigs.reduce((v, r) => v + rigs[r.kind][2] * 0.7 * (1 - r.wear / 150), 0) +
     g.firms.reduce(
-      (v, f) => v + firms[f.kind][1] * 0.8 + f.stock * productPrice(g, f.kind),
+      (v, f) => v + f.funds + firms[f.kind][1] * 0.8 + f.stock * productPrice(g, f.kind),
       0,
     ) +
     g.resources * 8
   );
 }
 export const hourly = (g: Game) => [
-  g.firms.reduce((s, f) => {
-    const d = firms[f.kind];
-    return (
-      s +
-      (f.kind !== 1 && g.resources < 0.001
-        ? 0
-        : (d[4] * productPrice(g, f.kind) - d[6] - (f.kind === 1 ? 0 : 8)) *
-          f.level *
-          (g.partnership ? 1.15 : 1))
-    );
-  }, 0),
+  g.firms.reduce((s,f)=>s+(idle(g,f)==='Производство работает'?cycleRate(g,f)*(firms[f.kind][4]*productPrice(g,f.kind)-cycleCost(g,f)-tradePrice(g,[0,0,0,2,0,1,1,0,1,1][f.kind])):0),0),
   g.rigs.reduce((s, r) => {
     const p = performance(g, r);
     return s + p.units * price(g, 0) - p.cost;
@@ -140,44 +129,30 @@ export function advance(g: Game, minutes: number) {
   for (let left = minutes; left > 0; ) {
     const dt = Math.min(left, 5 - (g.min % 5)),
       h = dt / 60;
-    const oldEvent = Math.floor(g.min / 240);
+    const old = g.min;
     for (const r of g.rooms) {
-      const gross = Math.min(g.budgets[0], rent(g, r) * h),
-        net = gross - Math.min(upkeep(r) * h, g.cash + gross);
-      g.cash += net;
-      g.budgets[0] -= gross;
-      g.income[2] += net;
+      const gross = r.tenant?Math.min(g.budgets[r.npc],rent(g,r)*h):0;
+      const expense=Math.min(upkeep(r)*h,g.cash+gross);
+      g.cash+=gross-expense;if(r.tenant)g.budgets[r.npc]-=gross;
+      r.earned+=gross;r.paid+=expense;g.gross+=gross;g.expenses+=expense;g.income[2]+=gross-expense;
+      r.condition=Math.max(30,r.condition-h*.065);
     }
+    if(g.powerUntil>old){const units=.08*Math.min(dt,g.powerUntil-old)/60;g.holdings[0]+=units;g.income[1]+=units*price(g,0);g.gross+=units*price(g,0)}
     for (const r of g.rigs) {
       const p = performance(g, r);
       if (p.hash <= 0 || p.cost * h > g.cash) continue;
-      g.cash -= p.cost * h;
+      g.cash -= p.cost * h;g.expenses+=p.cost*h;g.gross+=p.units*price(g,0)*h;
       g.holdings[0] += p.units * h;
       g.income[1] += (p.units * price(g, 0) - p.cost) * h;
       r.wear = Math.min(100, r.wear + h * (p.temp / 80) * 0.45);
     }
-    for (const f of g.firms) {
-      const d = firms[f.kind],
-        input = f.kind === 1 ? 0 : 1;
-      const units = Math.min(
-        h * f.level * (g.partnership ? 1.15 : 1),
-        g.cash / d[6],
-        input ? g.resources : Infinity,
-      );
-      g.cash -= units * d[6];
-      g.resources -= units * input;
-      f.stock += units * d[4];
-      g.income[0] -= units * d[6];
-    }
-    g.min += dt;
-    left -= dt;
-    if (Math.floor(g.min / 240) !== oldEvent)
-      g.budgets = people.map((p) => p.budget);
+    for(const f of g.firms)operate(g,f,h);
+    g.min+=dt;left-=dt;closePeriod(g,old);
     if (g.min % 5 === 0) snapshot(g);
   }
 }
-export type Action = { type: string; i?: number; q?: number; text?: string };
-export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
+export type Action = { type: string; i?: number; q?: number; text?: string; requestId?: string };
+export function perform(g: Game, { type, i = 0, q = 1, text = "", requestId }: Action) {
   const fail = (msg: string): never => {
     throw new Error(msg);
   };
@@ -204,7 +179,9 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
     g.budgets[who] -= n;
     g.cash += n;
   };
-  switch (type) {
+  if(requestId&&g.receipts.includes(requestId))return;
+  const extra=special(g,{type,i,q,text});
+  if(extra){[label,v]=extra;if(!label)return;}else switch (type) {
     case "buy":
     case "sell": {
       need(
@@ -214,15 +191,15 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
       v = q * price(g, i);
       if (type === "buy") {
         pay(v);
-        g.holdings[i] += q;
+        g.basis[i]+=v;g.basisUnits[i]+=q;g.holdings[i] += q;
         v = -v;
       } else {
         need(g.holdings[i] >= q, "Недостаточно монет.");
-        g.holdings[i] -= q;
+        const share=q/g.holdings[i];g.basis[i]*=1-share;g.basisUnits[i]*=1-share;g.holdings[i] -= q;
         g.cash += v;
       }
       label = (type === "buy" ? "Покупка " : "Продажа ") + coins[i][0];
-      g.trades++;
+      g.volume[i]+=q;g.trades++;
       break;
     }
     case "star":
@@ -245,14 +222,14 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
         level: 1,
         cool: 0,
         wear: 0,
-        room: null,
+        room: null, rentalUntil:0,
       });
       label = rigs[i][0];
       break;
     case "install": {
       const r = rig();
-      need(r.room === null, "Уже установлено.");
-      const space = g.rooms.find((x) => capacity(g, x) > 0);
+      need(r.room === null&&r.rentalUntil<=g.min, "Уже установлено.");
+      const space = g.rooms.find((x) => (!text||x.id===Number(text))&&capacity(g,x)>0);
       need(space, "Нужно свободное место в собственной недвижимости.");
       r.room = space!.id;
       label = "Установка " + rigs[r.kind][0];
@@ -289,6 +266,7 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
     }
     case "sellRig": {
       const r = rig();
+      need(r.rentalUntil<=g.min,"Оборудование арендовано.");
       v = rigs[r.kind][2] * 0.7 * (1 - r.wear / 150);
       npcPays(v, 1);
       g.rigs = g.rigs.filter((x) => x.id !== i);
@@ -296,22 +274,15 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
       break;
     }
     case "buyRoom":
-      v = -realty[i][1];
+      v = -roomPrice(g.region,i,event(g)===7);
       pay(-v);
-      g.rooms.push({ id: g.serial++, kind: i, level: 1, tenant: false });
+      g.rooms.push(building(g.serial++,i,g.region));roomLog(g,g.rooms.at(-1)!,"Приобретение объекта");
       label = "Покупка · " + realty[i][0];
       break;
     case "rent": {
       const r = room();
-      need(
-        r.tenant ||
-          (!g.rigs.some((x) => x.room === i) &&
-            !g.firms.some((f) => firms[f.kind][2] === r.kind) &&
-            !(g.corp && r.kind === 2)),
-        "Освободите помещение для арендатора.",
-      );
-      r.tenant = !r.tenant;
-      label = r.tenant ? "Договор аренды с Мирой" : "Аренда завершена";
+      if(r.tenant){need(r.rate>0,"Этот контракт оплачен до конца срока.");r.tenant=false;r.npc=-1;r.end=0;label="Аренда завершена";roomLog(g,r,label)}
+      else {[label,v]=special(g,{type:"lease",i,q:r.rate,text:"6"})!}
       break;
     }
     case "upgradeRoom": {
@@ -319,20 +290,14 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
       need(r.level < 5, "Максимальный уровень.");
       v = -realty[r.kind][1] * 0.25 * r.level;
       pay(-v);
-      r.level++;
+      r.level++;roomLog(g,r,"Модернизация");
       label = "Улучшение объекта";
       break;
     }
     case "sellRoom": {
       const r = room();
-      need(
-        !r.tenant &&
-          !g.rigs.some((x) => x.room === i) &&
-          !g.firms.some((f) => firms[f.kind][2] === r.kind) &&
-          !(g.corp && r.kind === 2),
-        "Сначала освободите объект.",
-      );
-      v = realty[r.kind][1] * (0.8 + 0.15 * (r.level - 1));
+      need(!r.tenant&&!roomBusy(g,r),"Сначала освободите объект.");
+      v=roomValue(r);
       g.cash += v;
       g.rooms = g.rooms.filter((x) => x.id !== i);
       label = "Продажа объекта";
@@ -340,13 +305,13 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
     }
     case "newFirm": {
       const d = firms[i];
-      need(
-        d[2] < 0 || g.rooms.some((r) => r.kind === d[2] && !r.tenant),
-        "Нужен свободный объект: " + (realty.at(d[2])?.[0] ?? ""),
-      );
-      v = -d[1];
-      pay(-v);
-      g.firms.push({ id: g.serial++, kind: i, level: 1, stock: 0 });
+      const space=g.rooms.find(r=>r.kind===d[2]&&r.region===g.region&&!r.tenant&&!roomBusy(g,r));
+      const leased=q===2&&d[2]>=0&&!space;
+      need(d[2]<0||space||leased,"Нужно собственное помещение или аренда у NPC.");
+      v=-d[1];pay(-v);
+      const company=business(g.serial++,i,g.region,space?.id??null);
+      company.name=text.split("|")[0]?.trim().slice(0,32)||d[0];company.logo=Math.min(3,Math.max(0,Number(text.split("|")[1])||0));company.leased=leased;
+      company.funds=400;g.firms.push(company);
       label = d[0];
       break;
     }
@@ -365,18 +330,14 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
         qty = Math.min(f.stock, Math.floor(g.budgets[3] / p));
       need(qty >= 0.01, "Пока нет продукции или бюджета у покупателя.");
       v = qty * p;
-      npcPays(v, 3);
+      npcPays(v, 3);g.cash-=v;f.funds+=v;f.earned+=v;g.gross+=v;note(g,3,"Поставка · "+f.name);
       f.stock -= qty;
       g.income[0] += v;
       label = "Поставка продукции Марку";
       break;
     }
     case "resources":
-      v = -160;
-      pay(160);
-      g.resources += 20;
-      g.budgets[2] += 160;
-      label = "Закупка 20 ед. сырья у Аси";
+      [label,v]=special(g,{type:"supply",i:0,q:20})!;
       break;
     case "contract":
       need(g.contractUntil <= g.min, "Контракт уже действует.");
@@ -416,6 +377,9 @@ export function perform(g: Game, { type, i = 0, q = 1, text = "" }: Action) {
     default:
       fail("Неизвестное действие.");
   }
+  if(requestId)g.receipts=[...g.receipts.slice(-95),requestId];
+  const careers=[["install","buyRig","cool","upgradeRig","repair","rigLease","cloud"],["newFirm","sellProduct","branch","hire","machine","fund"],["newFirm","transferStock"],["deliver","takeOrder","list","supply","work"],["buyRoom","sellRoom","lease","renew","build","upgradeRoom","roomRepair"],["study","license"]];
+  careers.forEach((actions,index)=>{if(actions.includes(type)&&(index!==2||(type==="newFirm"?i===1:g.firms.find(f=>f.id===i)?.kind===1)))g.professions[index]++});
   const badge = (
     {
       buy: "trade",
