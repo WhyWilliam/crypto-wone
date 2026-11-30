@@ -405,3 +405,91 @@ header.home-header .topbar {
   display: block;
   margin: 8px 0;
 }
+
+.trade-shortcuts .outline {
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  text-align: center;
+}
+.trade-shortcuts small {
+  color: #e0e7eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.production-module[data-tier="5"] .earn-button {
+  border: 3px double #8a9da7;
+}
+.production-module[data-tier="6"] .earn-button {
+  border: 4px double #d6ebf1;
+}
+.production-module .earn-button {
+  transition:
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+}
+.production-module[data-boost] {
+  --boost-accent: #ffc56c;
+}
+.production-module[data-boost="2"] {
+  --boost-accent: #b9baff;
+}
+.production-module[data-boost="3"] {
+  --boost-accent: #85ecd9;
+}
+.production-module[data-boost] .module-coin .earn-button {
+  border-color: var(--boost-accent);
+  box-shadow:
+    0 0 24px #ffc56c60,
+    inset 0 0 20px #ffc56c48;
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--boost-accent) 38%, transparent),
+    inset 0 0 20px color-mix(in srgb, var(--boost-accent) 31%, transparent);
+}
+.production-module[data-boost] .earn-button svg,
+.production-module[data-boost] .earn-feedback {
+  color: var(--boost-accent);
+}
+.production-module[data-boost] .module-ring-fill {
+  stroke: var(--boost-accent);
+}
+.boost-halo {
+  position: absolute;
+  inset: -9%;
+  border: 1px solid var(--boost-accent);
+  border-radius: 50%;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.boost-banner {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--boost-accent);
+  font-size: 0.85rem;
+}
+.boost-banner b {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boost-halo {
+    animation: boost-glow 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes boost-glow {
+    to {
+      opacity: 0.19;
+      transform: scale(1.12);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .production-module .earn-button {
+    transition: none;
+  }
+}
+
+.boost-hint {
+  text-align: center;
+  color: #a8a8a8;
+}

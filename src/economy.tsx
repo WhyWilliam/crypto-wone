@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
-import { dayTime, rigs, realty, money, industrialRigs } from "./catalog";
+import { dayTime, rigs, realty, money, industrialRigs, coins } from "./catalog";
 import {
   capacity,
   performance,
   rigCost,
   bulkRepairCost,
   canInstall,
+  farmCoin,
+  price,
   rigRepairCost,
 } from "./engine";
 import { regions } from "./district";
@@ -40,9 +42,26 @@ export function Economy({ g, act, go }: Props) {
     0,
     Math.ceil((g.nextBulkRepair - Date.now()) / 1000),
   );
-  const dailyYield = g.rigs.reduce(
-    (sum, rig) => sum + performance(g, rig).units * 24,
+  const production = coins.map(() => 0);
+  for (const rig of g.rigs) {
+    const result = performance(g, rig);
+    production[result.coin] += result.units;
+  }
+  const rates = production
+    .map((units, index) =>
+      units > 0 ? money(units, 3) + " " + coins[index][0] + "/ч" : "",
+    )
+    .filter(Boolean)
+    .join(" · ");
+  const fleetValue = production.reduce(
+    (total, units, index) => total + units * price(g, index),
     0,
+  );
+  const farmRooms = g.rooms.filter(
+    (site) =>
+      !site.tenant &&
+      realty[site.kind][4] > 0 &&
+      g.rigs.some((rig) => rig.room === site.id),
   );
   return (
     <>
@@ -123,26 +142,39 @@ export function Economy({ g, act, go }: Props) {
                     1,
                   ) + " MH/s",
                 ],
-                [
-                  "Добыча",
-                  money(
-                    g.rigs.reduce((n, r) => n + performance(g, r).units, 0),
-                    3,
-                  ) + " VTX/ч",
-                ],
+                ["Добыча", rates || "Фермы не добывают"],
                 [
                   "Электричество",
                   w(g.rigs.reduce((n, r) => n + performance(g, r).cost, 0)) +
                     "/ч",
                 ],
                 ["Доход за игру", w(g.income[1])],
-                ["Прогноз добычи", money(dailyYield, 3) + " VTX/сутки"],
+                ["Стоимость добычи", w(fleetValue) + "/ч до расходов"],
                 [
                   "Изношено устройств",
                   g.rigs.filter((rig) => rig.wear > 0.01).length,
                 ],
               ]}
             />
+            {farmRooms.map((site) => (
+              <Field
+                key={site.id}
+                title={
+                  realty[site.kind][0] + " №" + site.id + " · монета для добычи"
+                }
+              >
+                <select
+                  value={farmCoin(g, site.id)}
+                  onChange={(e) => act("farmCoin", site.id, +e.target.value)}
+                >
+                  {coins.map(([symbol, name], index) => (
+                    <option key={symbol} value={index}>
+                      {name} · {symbol}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ))}
             <Field title="Площадка">
               <select value={farm} onChange={(e) => setFarm(e.target.value)}>
                 <option value="all">Все площадки</option>
@@ -216,16 +248,26 @@ export function Economy({ g, act, go }: Props) {
       )}
       <details className="panel fold">
         <summary>Производство и расходы по часам</summary>
-        {g.flows.filter((n) => n.ore || n.elec).length ? (
+        {g.flows.filter((n) => n.ore || n.elec || n.minedCoins).length ? (
           g.flows
-            .filter((n) => n.ore || n.elec)
+            .filter((n) => n.ore || n.elec || n.minedCoins)
             .slice(-12)
             .reverse()
             .map((n) => (
               <div key={n.t} className="lineitem">
                 <span>
                   {dayTime(n.t)}
-                  <small>Добыто {money(n.ore, 4)} VTX</small>
+                  <small>
+                    {[
+                      n.ore > 0 ? money(n.ore, 4) + " VTX" : "",
+                      ...Object.entries(n.minedCoins ?? {}).map(
+                        ([index, quantity]) =>
+                          money(quantity, 4) + " " + coins[+index][0],
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Расходы на питание"}
+                  </small>
                 </span>
                 <b>{w(n.elec)} за питание</b>
               </div>
@@ -264,6 +306,11 @@ export function Economy({ g, act, go }: Props) {
         <Sheet title={rigs[r.kind][0]} close={() => setSelected(null)}>
           <Metrics
             rows={[
+              [
+                "Монета фермы",
+                r.room === null ? "Не установлено" : coins[p.coin][0],
+              ],
+              ["Добыча", money(p.units, 4) + " " + coins[p.coin][0] + "/ч"],
               ["Хешрейт", money(p.hash, 1) + " MH/s"],
               ["Температура", money(p.temp) + " °C"],
               ["Износ", money(r.wear, 2) + "%"],

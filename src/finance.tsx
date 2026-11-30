@@ -1,3 +1,4 @@
+import { maximumBuy } from "./localMarket";
 import { CustomCoins } from "./customCoins";
 import { CapitalCard } from "./capitalCard";
 import { useTelegramIdentity } from "./identity";
@@ -28,7 +29,14 @@ import {
   Snowflake,
 } from "lucide-react";
 import { coins, dayTime, events, money, people } from "./catalog";
-import { capital, eventId, hourly, price, quote } from "./engine";
+import {
+  capital,
+  cryptoPortfolioValue,
+  eventId,
+  hourly,
+  price,
+  quote,
+} from "./engine";
 import { Chart } from "./visuals";
 import {
   CoinIcon,
@@ -278,6 +286,7 @@ export function Exchange({
         ? selected!
         : 0,
     p = price(g, i),
+    maxUnits = maximumBuy(g.cash, p, 10000),
     qty = Number(amount.replace(",", ".")),
     listed = coins
       .map((_, i) => i)
@@ -459,20 +468,25 @@ export function Exchange({
             >
               {side ? "Продать" : "Купить"} {coins[i][0]}
             </button>
-            <div className="actions" style={{ marginTop: 8 }}>
+            <div className="actions trade-shortcuts" style={{ marginTop: 8 }}>
               <button
                 className="outline"
-                disabled={g.cash < p * 0.0001}
+                disabled={!maxUnits}
+                aria-label="Купить макс"
                 onClick={() => act("buy", i, 1, "all")}
               >
-                Купить макс
+                Купить макс{" "}
+                <small>
+                  {money(maxUnits, 4)} {coins[i][0]}
+                </small>
               </button>
               <button
                 className="outline"
                 disabled={!g.holdings[i]}
+                aria-label="Продать всё"
                 onClick={() => act("sell", i, 1, "all")}
               >
-                Продать всё
+                Продать всё <small>{money(g.holdings[i] * p, 2)} W</small>
               </button>
               <button
                 className="outline"
@@ -482,7 +496,8 @@ export function Exchange({
                 }
                 onClick={() => act("liquidateCrypto")}
               >
-                Продать весь криптопортфель
+                Продать весь криптопортфель{" "}
+                <small>{money(cryptoPortfolioValue(g), 2)} W</small>
               </button>
             </div>
           </section>

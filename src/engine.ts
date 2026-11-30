@@ -13,6 +13,9 @@ import {
   upgrades,
   type Upgrade,
   tapReward,
+  activeTapBoost,
+  tapBoostForPress,
+  triggerTapBoost,
   upgradeLimit,
 } from "./tap.ts";
 import {
@@ -93,6 +96,7 @@ export function fresh() {
     dividends: 0,
     shareHistory: [] as { minute: number; prices: number[] }[],
     nextBulkRepair: 0,
+    farmCoins: {} as Record<number, number>,
     cash: startingCash,
     initialCapital: startingCash,
     min: 0,
@@ -158,6 +162,10 @@ export function canInstall(g: Game, rig: Rig, room: Room) {
     capacity(g, room) >= (spec?.slots ?? 1)
   );
 }
+export function farmCoin(g: Game, roomId: number | null) {
+  return roomId === null ? 0 : (g.farmCoins[roomId] ?? 0);
+}
+
 export function performance(g: Game, r: Rig) {
   const model = rigs[r.kind],
     power = model[4] * (1 + 0.14 * (r.level - 1)) + r.cool * 0.04;
@@ -182,14 +190,38 @@ export function performance(g: Game, r: Rig) {
         (1 - r.wear / 100) *
         Math.min(1, 72 / temp) *
         (eventId(g) === 4 ? 1.15 : 1);
-  const units = hash * 0.003 * (eventId(g) === 3 ? 0.8 : 1);
+  const coin = farmCoin(g, r.room);
+  const yieldFactor =
+    (coins[0][2] / coins[coin][2]) *
+    [1, 0.96, 1.01, 0.98, 1.02, 0.95, 1.03, 0.99][coin];
+  const units = hash * 0.003 * yieldFactor * (eventId(g) === 3 ? 0.8 : 1);
   const tariff =
     (eventId(g) === 0 ? 3 : 4) *
     region.energy *
     (g.tech.includes(0) ? 0.88 : 1) *
     (g.firms.some((f) => f.kind === 1) ? 0.7 : 1);
-  return { hash, temp, power, units, cost: hash > 0 ? power * tariff : 0 };
+  return {
+    coin,
+    hash,
+    temp,
+    power,
+    units,
+    cost: hash > 0 ? power * tariff : 0,
+  };
 }
+export function cryptoPortfolioValue(g: Game) {
+  return (
+    g.holdings.reduce(
+      (sum, quantity, index) => sum + quantity * price(g, index),
+      0,
+    ) +
+    g.customCoins.reduce(
+      (sum, coin) => sum + coin.holding * customCoinPrice(coin, g.min),
+      0,
+    )
+  );
+}
+
 export function capital(g: Game) {
   return (
     g.cash +
@@ -234,7 +266,7 @@ export const hourly = (g: Game) => [
   ),
   g.rigs.reduce((s, r) => {
     const p = performance(g, r);
-    return s + p.units * price(g, 0) - p.cost;
+    return s + p.units * price(g, p.coin) - p.cost;
   }, 0),
   g.rooms.reduce((s, r) => s + rent(g, r) - upkeep(r), 0),
 ];
@@ -291,12 +323,18 @@ export function advance(g: Game, minutes: number) {
       if (p.hash <= 0 || p.cost * h > g.cash) continue;
       g.cash -= p.cost * h;
       const flow = periodFlow(g);
-      flow.ore += p.units * h;
+      const quantity = p.units * h;
+      const value = quantity * price(g, p.coin);
+      if (p.coin === 0) flow.ore += quantity;
+      else {
+        const output = flow.minedCoins ?? (flow.minedCoins = {});
+        output[p.coin] = (output[p.coin] ?? 0) + quantity;
+      }
       flow.elec += p.cost * h;
       g.expenses += p.cost * h;
-      g.gross += p.units * price(g, 0) * h;
-      g.holdings[0] += p.units * h;
-      g.income[1] += (p.units * price(g, 0) - p.cost) * h;
+      g.gross += value;
+      g.holdings[p.coin] += quantity;
+      g.income[1] += value - p.cost;
       r.wear = Math.min(100, r.wear + h * (p.temp / 80) * 0.45);
     }
     for (const f of g.firms) operate(g, f, h);
@@ -351,14 +389,29 @@ export function perform(
   } else
     switch (type) {
       case "tap": {
-        need(g.tap.energy >= 1, "Подождите, пока восстановится энергия.");
-        v = tapReward(g.tap);
-        g.tap.energy -= 1;
+        const now = Date.now();
+        const energyCost = tapBoostForPress(g.tap, now)?.energyCost ?? 1;
+        need(
+          g.tap.energy >= energyCost,
+          "Подождите, пока восстановится энергия.",
+        );
+        triggerTapBoost(g.tap, now);
+        v = tapReward(g.tap) * (activeTapBoost(g.tap, now)?.multiplier ?? 1);
+        g.tap.energy -= energyCost;
         g.tap.presses++;
         g.tap.earned += v;
         g.cash += v;
         label = "Заработок нажатием";
         break;
+      }
+      case "farmCoin": {
+        const site = room();
+        need(
+          coins[q] && !site.tenant && realty[site.kind][4] > 0,
+          "Монета или ферма недоступна.",
+        );
+        g.farmCoins[site.id] = q;
+        return;
       }
       case "frost":
         g.frost = !g.frost;
@@ -479,15 +532,7 @@ export function perform(
         break;
       }
       case "liquidateCrypto": {
-        v =
-          g.holdings.reduce(
-            (sum, quantity, index) => sum + quantity * price(g, index),
-            0,
-          ) +
-          g.customCoins.reduce(
-            (sum, coin) => sum + coin.holding * customCoinPrice(coin, g.min),
-            0,
-          );
+        v = cryptoPortfolioValue(g);
         need(v > 0, "В портфеле нет монет.");
         g.holdings.forEach((units, index) => {
           g.volume[index] += units;

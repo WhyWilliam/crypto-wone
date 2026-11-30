@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { useGame } from "./state";
 import { money } from "./catalog";
 import { Metrics } from "./controls";
 import { Mark } from "./visuals";
@@ -20,6 +21,8 @@ import {
   tapInterval,
   tapLevel,
   tapReward,
+  activeTapBoost,
+  tapBoostForPress,
   tapTier,
   upgradeKeys,
   upgradeLimit,
@@ -35,6 +38,8 @@ const tierNames = [
   "Технологический",
   "Автоматизированный",
   "Высокотехнологичный",
+  "Ультра",
+  "Экспериментальный",
 ];
 const icons = {
   power: Zap,
@@ -69,11 +74,15 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
   );
   const reduced = useReducedMotion();
   const { tap } = g;
-  const reward = tapReward(tap);
+  const now = Date.now();
+  const boost = activeTapBoost(tap, now);
+  const nextPressBoost = tapBoostForPress(tap, now);
+  const reward = tapReward(tap) * (boost?.multiplier ?? 1);
+  const boostSeconds = Math.max(0, Math.ceil((tap.boostEndsAt - now) / 1000));
   const capacity = tapCapacity(tap);
   const level = tapLevel(tap);
   const tier = tapTier(tap);
-  const ready = tap.energy >= 1;
+  const ready = tap.energy >= (nextPressBoost?.energyCost ?? 1);
   const wallet = (value: number) =>
     g.cashHidden ? "••••" : money(value) + " W";
   const energyRatio = tap.energy / capacity;
@@ -82,6 +91,7 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
     <section
       className="panel production-module"
       data-tier={tier}
+      data-boost={boost ? tap.boostIndex + 1 : undefined}
       aria-label="Производственный модуль"
     >
       <div className="module-heading">
@@ -103,6 +113,7 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
       </div>
       <div className="earn-press">
         <div className="module-coin">
+          {boost && <span className="boost-halo" aria-hidden="true" />}
           <svg className="module-ring" viewBox="0 0 180 180" aria-hidden="true">
             <circle cx="90" cy="90" r="86" stroke="#353535" />
             <circle
@@ -120,11 +131,19 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
             className="earn-button"
             aria-label="Нажать"
             disabled={!ready}
-            whileTap={reduced || !ready ? undefined : { scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 410, damping: 25 }}
+            whileTap={reduced || !ready ? undefined : { scale: 0.92, y: 2 }}
+            transition={{
+              type: "spring",
+              stiffness: 270,
+              damping: 19,
+              mass: 0.65,
+            }}
             onClick={() => {
-              if (act("tap"))
-                setFeedback((prev) => ({ id: prev.id + 1, reward }));
+              const before = useGame.getState().g.tap.earned;
+              if (act("tap")) {
+                const credited = useGame.getState().g.tap.earned - before;
+                setFeedback((prev) => ({ id: prev.id + 1, reward: credited }));
+              }
             }}
           >
             <Mark size={61} />
@@ -133,9 +152,9 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
                 key={feedback.id}
                 className="module-sheen"
                 aria-hidden="true"
-                initial={{ x: "-160%", opacity: 0.65 }}
-                animate={{ x: "170%", opacity: 0 }}
-                transition={{ duration: 0.34 }}
+                initial={{ x: "-140%", opacity: boost ? 0.95 : 0.52 }}
+                animate={{ x: "120%", opacity: 0 }}
+                transition={{ duration: 0.48, ease: "easeOut" }}
               />
             )}
           </motion.button>
@@ -153,6 +172,13 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
           </motion.span>
         )}
       </div>
+      {boost && (
+        <div className="boost-banner">
+          <Zap size={15} aria-hidden="true" />
+          <span>{boost.title}</span>
+          <b>{boostSeconds} с</b>
+        </div>
+      )}
       <div className="module-yield">
         +{money(reward)} W <small>за нажатие</small>
       </div>
@@ -166,6 +192,11 @@ export function ProductionModule({ g, act }: Pick<Props, "g" | "act">) {
           {Math.floor(tap.energy)} / {capacity}
         </b>
       </button>
+      {!boost && (
+        <small className="boost-hint">
+          Редкие усиления срабатывают во время нажатий.
+        </small>
+      )}
       <div className="module-actions">
         <button
           className="outline"

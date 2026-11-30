@@ -1,3 +1,4 @@
+import { cryptoPortfolioValue } from "./engine";
 import { PriceTrail } from "./PriceTrail";
 import { useState } from "react";
 import { money } from "./catalog";
@@ -22,6 +23,7 @@ export function CustomCoins({ g, act }: Pick<Props, "g" | "act">) {
   const [quantity, setQuantity] = useState("1");
   const coin = g.customCoins[selected];
   const price = coin ? customCoinPrice(coin, g.min) : 0;
+  const maxUnits = coin ? maximumBuy(g.cash, price, 10000) : 0;
 
   async function loadAvatar(file: File) {
     setBusy(true);
@@ -116,7 +118,7 @@ export function CustomCoins({ g, act }: Pick<Props, "g" | "act">) {
               onChange={(e) => setQuantity(e.target.value)}
             />
           </Field>
-          <div className="actions">
+          <div className="actions trade-shortcuts">
             <button
               className="primary"
               onClick={() => act("customBuy", selected, +quantity)}
@@ -131,20 +133,26 @@ export function CustomCoins({ g, act }: Pick<Props, "g" | "act">) {
             </button>
             <button
               className="outline"
-              disabled={maximumBuy(g.cash, price, 10000) <= 0}
+              disabled={!maxUnits}
+              aria-label="Купить макс"
               onClick={() => act("customBuy", selected, 1, "all")}
             >
-              Купить макс
+              Купить макс{" "}
+              <small>
+                {money(maxUnits, 4)} {coin.symbol}
+              </small>
             </button>
             <button
               className="outline"
               disabled={!coin.holding}
+              aria-label="Продать всё"
               onClick={() => act("customSell", selected, 1, "all")}
             >
-              Продать всё
+              Продать всё <small>{money(coin.holding * price, 2)} W</small>
             </button>
             <button className="outline" onClick={() => act("liquidateCrypto")}>
-              Продать весь криптопортфель
+              Продать весь криптопортфель{" "}
+              <small>{money(cryptoPortfolioValue(g), 2)} W</small>
             </button>
           </div>
         </>

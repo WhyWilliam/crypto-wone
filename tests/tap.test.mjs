@@ -14,6 +14,7 @@ const improve = (game, text) => perform(game, { type: "tapUpgrade", text });
 test("Энергия восстанавливается по реальному времени, а уровень растёт от улучшений", () => {
   const game = fresh();
   game.tap = freshTap(1000);
+  game.tap.boostReadyAt = Number.MAX_SAFE_INTEGER;
   for (let press = 0; press < 100; press++) perform(game, { type: "tap" });
   assert.equal(game.cash, 5100);
   assert.equal(game.tap.energy, 0);
@@ -50,7 +51,8 @@ test("Улучшения учитывают доступность, предел
   improve(game, "battery");
   assert.equal(tapCapacity(game.tap), 125);
   assert.equal(game.tap.spent, 60);
-  for (let level = 0; level < 4; level++) improve(game, "power");
+  game.cash = 50000;
+  for (let level = 0; level < 8; level++) improve(game, "power");
   assert.throws(() => improve(game, "power"), /максимальный/);
   improve(game, "technology");
   game.cash = 0;

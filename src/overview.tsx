@@ -196,6 +196,11 @@ export function Equities({ g, act }: Props) {
   const [k, setK] = useState(0),
     [q, setQ] = useState("1");
   const price = sharePrice(g, k);
+  const maxShares = maximumBuy(g.cash, price);
+  const sharesTotal = g.shares.reduce(
+    (sum, quantity, index) => sum + quantity * sharePrice(g, index),
+    0,
+  );
   return (
     <>
       <div className="panel fold">
@@ -260,27 +265,30 @@ export function Equities({ g, act }: Props) {
             Продать акции
           </button>
         </div>
-        <div className="actions" style={{ marginTop: 8 }}>
+        <div className="actions trade-shortcuts" style={{ marginTop: 8 }}>
           <button
             className="outline"
-            disabled={maximumBuy(g.cash, price) < 1}
+            disabled={!maxShares}
+            aria-label="Купить макс"
             onClick={() => act("sharesBuy", k, 1, "all")}
           >
-            Купить макс
+            Купить макс <small>{money(maxShares)} шт.</small>
           </button>
           <button
             className="outline"
             disabled={!g.shares[k]}
+            aria-label="Продать всё"
             onClick={() => act("sharesSell", k, 1, "all")}
           >
-            Продать всё
+            Продать всё <small>{money(g.shares[k] * price, 2)} W</small>
           </button>
           <button
             className="outline"
             disabled={!g.shares.some(Boolean)}
+            aria-label="Продать весь портфель акций"
             onClick={() => act("liquidateShares")}
           >
-            Продать весь портфель акций
+            Продать весь портфель акций <small>{money(sharesTotal, 2)} W</small>
           </button>
         </div>
       </div>

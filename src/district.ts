@@ -208,6 +208,7 @@ export function district() {
     flows: [] as {
       t: number;
       ore: number;
+      minedCoins?: Record<number, number>;
       elec: number;
       lease: number;
       maintenance: number;

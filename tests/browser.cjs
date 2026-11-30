@@ -145,6 +145,15 @@ const fs = require("node:fs");
     await press("Установить");
     assert.equal((await state()).rigs[0].room, 1);
     await btn("Закрыть", dialog()).click();
+    await page
+      .getByRole("combobox", { name: /монета для добычи/ })
+      .selectOption("1");
+    await until(
+      (k) => JSON.parse(localStorage.getItem(k)).state.g.holdings[1] > 0,
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal((await state()).farmCoins[1], 1);
+
     await go("home");
     await page.getByRole("button", { name: /Мой бизнес/ }).click();
     await page.getByRole("heading", { name: "Предприятия" }).waitFor();
@@ -425,6 +434,19 @@ const fs = require("node:fs");
     );
     await page.unroute("https://telegram.org/js/telegram-web-app.js");
     await page.unroute("https://example.test/avatar.svg");
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key));
+      save.state.g.tap.presses = 40;
+      save.state.g.tap.boostReadyAt = Date.now() - 500;
+      save.state.g.tap.energy = 100;
+      localStorage.setItem(key, JSON.stringify(save));
+    }, key);
+    await go("earn");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const earnedBeforeBoost = (await state()).tap.earned;
+    await press("Нажать");
+    await page.getByText("Импульс ×5", { exact: true }).waitFor();
+    assert.equal((await state()).tap.earned - earnedBeforeBoost, 5);
     assert.deepEqual(errors, []);
     if (process.env.SCREEN_DIR) {
       fs.mkdirSync(process.env.SCREEN_DIR, { recursive: true });

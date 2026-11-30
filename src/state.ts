@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { migrateTap } from "./tap";
+import { freshTap, migrateTap } from "./tap";
 import { migrateSave } from "./migration";
 import {
   advance,
@@ -52,16 +52,22 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 8,
+      version: 9,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
           : "";
       },
       migrate: (saved, version) => {
+        const addMining = (game: Game): Game => ({
+          ...game,
+          farmCoins: {},
+          tap: { ...freshTap(), ...game.tap },
+        });
+        if (version === 8) return { g: addMining((saved as { g: Game }).g) };
         const addCatalog = (game: Game) => ({
           g: {
-            ...game,
+            ...addMining(game),
             nextBulkRepair: 0,
             shareHistory: [],
             shares: fresh().shares.map((_, i) => game.shares?.[i] ?? 0),
