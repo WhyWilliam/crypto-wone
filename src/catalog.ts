@@ -24,7 +24,19 @@ export const rigs = [
   ["Forge N3", "ASIC", 24500, 280, 2.05],
   ["Helix N3", "ASIC", 37000, 440, 2.65],
   ["Atlas R4", "ASIC", 58000, 735, 4.1],
+  ["Nimbus Studio", "GPU", 112000, 1150, 2.6],
+  ["Vega Array", "GPU", 260000, 2400, 6.8],
+  ["Helix Rack S", "ASIC", 460000, 4900, 13],
+  ["Atlas Rack X", "ASIC", 880000, 9700, 23],
+  ["Boreal Cluster", "ASIC", 1650000, 19500, 44],
+  ["Titan Facility", "ASIC", 3150000, 39000, 78],
 ] as const;
+export const industrialRigs: Record<number, { room: number; slots: number }> = {
+  17: { room: 5, slots: 3 },
+  18: { room: 5, slots: 5 },
+  19: { room: 8, slots: 8 },
+  20: { room: 8, slots: 12 },
+};
 export const realty = [
   ["Гараж", 6000, 50, 4, 2],
   ["Склад", 12000, 100, 8, 4],
@@ -52,6 +64,9 @@ export const firms = [
   ["Кластер вычислений", 202500, 5, "Вычисления", 9, 155, 101],
   ["Фабрика силовых модулей", 360000, 8, "Энергоблоки", 10, 149, 148],
   ["Индустриальная верфь", 592500, 8, "Строймодули", 12, 185, 190],
+  ["Национальный дата-центр", 1100000, 5, "Вычисления", 28, 240, 420],
+  ["Энергетический холдинг", 2450000, 8, "Энергоблоки", 52, 245, 690],
+  ["Аэрокосмический комплекс", 5200000, 8, "Прототипы", 68, 395, 1220],
 ] as const;
 
 // Industrial permits require reputation, a mature business, and a site owned by the player.
@@ -62,6 +77,9 @@ export const industrialPermits: Record<
   11: { reputation: 12, level: 2 },
   12: { reputation: 22, level: 3 },
   13: { reputation: 35, level: 4 },
+  14: { reputation: 55, level: 6 },
+  15: { reputation: 80, level: 8 },
+  16: { reputation: 115, level: 10 },
 };
 export const firmMaxLevel = 12;
 export const firmReserve = (kind: number) =>

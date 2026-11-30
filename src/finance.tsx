@@ -1,3 +1,4 @@
+import { CustomCoins } from "./customCoins";
 import { CapitalCard } from "./capitalCard";
 import { useTelegramIdentity } from "./identity";
 import {
@@ -75,25 +76,14 @@ export function Home({ g, go, act }: Props) {
           <CapitalCard
             cash={g.cash}
             hidden={g.cashHidden}
+            capital={net}
+            income={income}
+            changePercent={
+              priorCapital > 0 ? (change / priorCapital) * 100 : null
+            }
+            duration={g.min < 1440 ? "с начала игры" : "за 24 ч"}
             onPrivacy={() => act("privacy")}
           />
-          <div className="winter-summary">
-            <div>
-              <small>Капитал</small>
-              <b>{g.cashHidden ? "••••" : money(net) + " W"}</b>
-              {!!change && !g.cashHidden && (
-                <small className={change > 0 ? "pos" : "neg"}>
-                  {change > 0 ? "+" : ""}
-                  {money(change, 2)} W{" "}
-                  {g.min < 1440 ? "с начала игры" : "за 24 ч"}
-                </small>
-              )}
-            </div>
-            <div>
-              <small>Доход по секторам</small>
-              <b>{g.cashHidden ? "••••" : money(income, 2) + " W/ч"}</b>
-            </div>
-          </div>
         </div>
       </div>
       <div className="winter-doors" aria-label="Чем заняться">
@@ -322,11 +312,13 @@ export function Exchange({
         </button>
       </div>
       <Seg
-        items={["Монеты", "Акции компаний"]}
+        items={["Монеты", "Акции компаний", "Свои монеты"]}
         value={market}
         set={setMarket}
       />
-      {market ? (
+      {market === 2 ? (
+        <CustomCoins g={g} act={act} />
+      ) : market === 1 ? (
         <Equities {...{ g, go, act }} />
       ) : (
         <div className="dashboard exchange">
@@ -467,6 +459,32 @@ export function Exchange({
             >
               {side ? "Продать" : "Купить"} {coins[i][0]}
             </button>
+            <div className="actions" style={{ marginTop: 8 }}>
+              <button
+                className="outline"
+                disabled={g.cash < p * 0.0001}
+                onClick={() => act("buy", i, 1, "all")}
+              >
+                Купить макс
+              </button>
+              <button
+                className="outline"
+                disabled={!g.holdings[i]}
+                onClick={() => act("sell", i, 1, "all")}
+              >
+                Продать всё
+              </button>
+              <button
+                className="outline"
+                disabled={
+                  !g.holdings.some(Boolean) &&
+                  !g.customCoins.some((coin) => coin.holding > 0)
+                }
+                onClick={() => act("liquidateCrypto")}
+              >
+                Продать весь криптопортфель
+              </button>
+            </div>
           </section>
         </div>
       )}

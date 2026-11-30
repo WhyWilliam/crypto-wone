@@ -69,6 +69,9 @@ export const firmArt = [
   "data-center",
   "power",
   "industrial",
+  "data-center",
+  "power",
+  "industrial",
 ];
 export const professionNames = [
   "Майнер",
@@ -92,9 +95,9 @@ export const goods = [
   "Партии товаров",
 ];
 export const basePrices = [8, 29, 18, 51, 98, 22, 71, 86, 24, 31, 34];
-export const outputIds = [1, 2, 5, 9, 8, 4, 7, 3, 6, 10, 8, 9, 2, 3];
+export const outputIds = [1, 2, 5, 9, 8, 4, 7, 3, 6, 10, 8, 9, 2, 3, 9, 2, 6];
 // Each cycle also buys grid energy, pays operators and dispatches freight.
-export const inputs = [0, 0, 0, 2, 0, 1, 1, 0, 1, 1, 0, 7, 4, 4];
+export const inputs = [0, 0, 0, 2, 0, 1, 1, 0, 1, 1, 0, 7, 4, 4, 7, 4, 7];
 export const studies = [
   "Энергоэффективность",
   "Микроархитектура",
@@ -510,6 +513,10 @@ export function closePeriod(g: Game, old: number) {
     }
   }
   if (Math.floor(g.min / 60) !== Math.floor(old / 60)) {
+    g.shareHistory = [
+      ...g.shareHistory.slice(-47),
+      { minute: g.min, prices: firms.map((_, kind) => sharePrice(g, kind)) },
+    ];
     for (const f of g.firms) {
       if (f.autoSell) {
         const revenue = sellFirmStock(g, f, true);

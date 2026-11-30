@@ -24,6 +24,7 @@ import {
   startingCash,
   firmReserve,
   firmMaxLevel,
+  industrialRigs,
 } from "./catalog.ts";
 import {
   district,
@@ -90,6 +91,8 @@ export function fresh() {
     frost: true,
     customCoins: [] as CustomCoin[],
     dividends: 0,
+    shareHistory: [] as { minute: number; prices: number[] }[],
+    nextBulkRepair: 0,
     cash: startingCash,
     initialCapital: startingCash,
     min: 0,
@@ -130,7 +133,31 @@ export const capacity = (g: Game, r: Room) =>
   r.tenant
     ? 0
     : realty[r.kind][4] * r.level -
-      g.rigs.filter((a) => a.room === r.id).length;
+      g.rigs.reduce(
+        (slots, rig) =>
+          slots +
+          (rig.room === r.id ? (industrialRigs[rig.kind]?.slots ?? 1) : 0),
+        0,
+      );
+export const bulkRepairInterval = 60 * 60 * 1000;
+export const repairableRigs = (game: Game) =>
+  game.rigs.filter(
+    (machine) => machine.wear > 0.01 && machine.rentalUntil <= game.min,
+  );
+export const bulkRepairCost = (game: Game) =>
+  repairableRigs(game).reduce(
+    (sum, machine) => sum + rigRepairCost(machine),
+    0,
+  );
+export function canInstall(g: Game, rig: Rig, room: Room) {
+  const spec = industrialRigs[rig.kind];
+  return (
+    (!spec ||
+      room.kind === spec.room ||
+      (spec.room === 5 && room.kind === 8)) &&
+    capacity(g, room) >= (spec?.slots ?? 1)
+  );
+}
 export function performance(g: Game, r: Rig) {
   const model = rigs[r.kind],
     power = model[4] * (1 + 0.14 * (r.level - 1)) + r.cool * 0.04;
@@ -410,13 +437,17 @@ export function perform(
         break;
       }
       case "repairAll": {
-        const targets = g.rigs.filter(
-          (machine) => machine.wear > 0.01 && machine.rentalUntil <= g.min,
+        const now = Date.now();
+        need(
+          now >= g.nextBulkRepair,
+          "Массовый ремонт доступен раз в реальный час.",
         );
+        const targets = repairableRigs(g);
         need(targets.length, "Ремонт оборудования пока не нужен.");
-        v = -targets.reduce((sum, machine) => sum + rigRepairCost(machine), 0);
+        v = -bulkRepairCost(g);
         pay(-v);
         for (const machine of targets) machine.wear = 0;
+        g.nextBulkRepair = now + bulkRepairInterval;
         label = "Ремонт оборудования · " + targets.length;
         break;
       }
@@ -447,29 +478,61 @@ export function perform(
         label = "Модуль · " + upgrades[upgrade].title;
         break;
       }
+      case "liquidateCrypto": {
+        v =
+          g.holdings.reduce(
+            (sum, quantity, index) => sum + quantity * price(g, index),
+            0,
+          ) +
+          g.customCoins.reduce(
+            (sum, coin) => sum + coin.holding * customCoinPrice(coin, g.min),
+            0,
+          );
+        need(v > 0, "В портфеле нет монет.");
+        g.holdings.forEach((units, index) => {
+          g.volume[index] += units;
+        });
+        g.holdings.fill(0);
+        g.basis.fill(0);
+        g.basisUnits.fill(0);
+        for (const coin of g.customCoins) coin.holding = 0;
+        g.cash += v;
+        g.trades++;
+        label = "Продажа всего портфеля монет";
+        break;
+      }
       case "buy":
       case "sell": {
+        need(coins[i], "Монета не найдена.");
+        const buy = type === "buy";
+        const unitPrice = price(g, i);
+        const units =
+          text === "all"
+            ? buy
+              ? maximumBuy(g.cash, unitPrice, 10000)
+              : g.holdings[i]
+            : q;
         need(
-          coins[i] && Number.isFinite(q) && q >= 0.0001 && q <= 1e9,
-          "Введите количество от 0,0001.",
+          Number.isFinite(units) && units > 0 && units <= 1e9,
+          "Введите положительное количество.",
         );
-        v = q * price(g, i);
-        if (type === "buy") {
+        v = units * unitPrice;
+        if (buy) {
           pay(v);
           g.basis[i] += v;
-          g.basisUnits[i] += q;
-          g.holdings[i] += q;
+          g.basisUnits[i] += units;
+          g.holdings[i] += units;
           v = -v;
         } else {
-          need(g.holdings[i] >= q, "Недостаточно монет.");
-          const share = q / g.holdings[i];
+          need(g.holdings[i] >= units, "Недостаточно монет.");
+          const share = units / g.holdings[i];
           g.basis[i] *= 1 - share;
           g.basisUnits[i] *= 1 - share;
-          g.holdings[i] -= q;
+          g.holdings[i] -= units;
           g.cash += v;
         }
-        label = (type === "buy" ? "Покупка " : "Продажа ") + coins[i][0];
-        g.volume[i] += q;
+        label = (buy ? "Покупка " : "Продажа ") + coins[i][0];
+        g.volume[i] += units;
         g.trades++;
         break;
       }
@@ -499,9 +562,12 @@ export function perform(
         const r = rig();
         need(r.room === null && r.rentalUntil <= g.min, "Уже установлено.");
         const space = g.rooms.find(
-          (x) => (!text || x.id === Number(text)) && capacity(g, x) > 0,
+          (x) => (!text || x.id === Number(text)) && canInstall(g, r, x),
         );
-        need(space, "Нужно свободное место в собственной недвижимости.");
+        need(
+          space,
+          "Нужно достаточно мест в подходящем собственном помещении.",
+        );
         r.room = space!.id;
         label = "Установка " + rigs[r.kind][0];
         break;

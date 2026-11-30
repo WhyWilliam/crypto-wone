@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
-import { dayTime, rigs, realty, money } from "./catalog";
-import { capacity, performance, rigCost } from "./engine";
+import { dayTime, rigs, realty, money, industrialRigs } from "./catalog";
+import {
+  capacity,
+  performance,
+  rigCost,
+  bulkRepairCost,
+  canInstall,
+  rigRepairCost,
+} from "./engine";
 import { regions } from "./district";
 import { Empty, Field, Filter, Metrics, ItemImage } from "./controls";
 import { Seg, Sheet, type Props } from "./ui";
@@ -27,7 +34,16 @@ export function Economy({ g, act, go }: Props) {
     );
   const r = g.rigs.find((x) => x.id === selected),
     p = r && performance(g, r),
-    spaces = g.rooms.filter((x) => capacity(g, x) > 0);
+    spaces = g.rooms.filter((x) => r && canInstall(g, r, x));
+  const repairCost = bulkRepairCost(g);
+  const repairWait = Math.max(
+    0,
+    Math.ceil((g.nextBulkRepair - Date.now()) / 1000),
+  );
+  const dailyYield = g.rigs.reduce(
+    (sum, rig) => sum + performance(g, rig).units * 24,
+    0,
+  );
   return (
     <>
       <button className="textbtn back" onClick={() => go("world")}>
@@ -59,7 +75,8 @@ export function Economy({ g, act, go }: Props) {
               >
                 <ItemImage name={d[1].toLowerCase()} />
                 <small>
-                  {d[1]} · поколение {i < 8 ? 1 : i < 12 ? 2 : 3}
+                  {d[1]} · поколение{" "}
+                  {i < 8 ? 1 : i < 12 ? 2 : i < 15 ? 3 : i < 18 ? 4 : 5}
                 </small>
                 <h2>{d[0]}</h2>
                 <p>
@@ -77,9 +94,18 @@ export function Economy({ g, act, go }: Props) {
       ) : tab === 1 ? (
         <>
           <div className="actions" style={{ margin: "10px 0" }}>
-            <button className="outline" onClick={() => act("repairAll")}>
-              Починить всё оборудование
+            <button
+              className="outline"
+              disabled={!repairCost || repairWait > 0 || g.cash < repairCost}
+              onClick={() => act("repairAll")}
+            >
+              Починить всё оборудование · {w(repairCost)}
             </button>
+            <small>
+              {repairWait
+                ? `Следующий массовый ремонт через ${Math.floor(repairWait / 60)} мин ${repairWait % 60} сек`
+                : "Массовый ремонт доступен раз в реальный час"}
+            </small>
           </div>
           <section className="panel fold">
             <div className="splitrow">
@@ -110,6 +136,11 @@ export function Economy({ g, act, go }: Props) {
                     "/ч",
                 ],
                 ["Доход за игру", w(g.income[1])],
+                ["Прогноз добычи", money(dailyYield, 3) + " VTX/сутки"],
+                [
+                  "Изношено устройств",
+                  g.rigs.filter((rig) => rig.wear > 0.01).length,
+                ],
               ]}
             />
             <Field title="Площадка">
@@ -206,6 +237,12 @@ export function Economy({ g, act, go }: Props) {
       {catalog !== null && (
         <Sheet title={rigs[catalog][0]} close={() => setCatalog(null)}>
           <ItemImage name={rigs[catalog][1].toLowerCase()} large />
+          {industrialRigs[catalog] && (
+            <p>
+              Требуется {realty[industrialRigs[catalog].room][0]} и{" "}
+              {industrialRigs[catalog].slots} свободных мест.
+            </p>
+          )}
           <p>
             {rigs[catalog][3]} MH/s · {rigs[catalog][4]} кВт. Для установки
             нужно свободное место в собственном помещении.
@@ -274,7 +311,7 @@ export function Economy({ g, act, go }: Props) {
               disabled={r.wear <= 0.01}
               onClick={() => act("repair", r.id)}
             >
-              Ремонт · {w(Math.ceil((rigs[r.kind][2] * r.wear) / 250))}
+              Ремонт · {w(rigRepairCost(r))}
             </button>
             <button
               className="outline"

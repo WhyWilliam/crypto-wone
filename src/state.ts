@@ -52,16 +52,25 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 7,
+      version: 8,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
           : "";
       },
       migrate: (saved, version) => {
+        const addCatalog = (game: Game) => ({
+          g: {
+            ...game,
+            nextBulkRepair: 0,
+            shareHistory: [],
+            shares: fresh().shares.map((_, i) => game.shares?.[i] ?? 0),
+          },
+        });
+        if (version === 7) return addCatalog((saved as { g: Game }).g);
         const normalize = (game: Game): { g: Game } => ({
           g: {
-            ...addMarket(game).g,
+            ...addCatalog(addMarket(game).g).g,
             initialCapital:
               game.history.find((entry) => entry.label === "Стартовый капитал")
                 ?.value ?? 100000,
@@ -72,7 +81,8 @@ export const useGame = create<{
         const addMarket = (game: Game) => ({
           g: { ...game, frost: true, customCoins: [], dividends: 0 },
         });
-        if (version === 6) return addMarket((saved as { g: Game }).g);
+        if (version === 6)
+          return addCatalog(addMarket((saved as { g: Game }).g).g);
         if (version === 5) return normalize((saved as { g: Game }).g);
         if (version === 4)
           return normalize({ ...(saved as { g: Game }).g, snow: true });

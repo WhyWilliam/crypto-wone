@@ -198,12 +198,14 @@ const fs = require("node:fs");
     assert.equal((await state()).shares[0], 1);
     await press("Продать весь портфель акций");
     assert.equal((await state()).shares[0], 0);
+    await press("Свои монеты");
     await press("Создать монету");
     await page.getByLabel("Название монеты").fill("Моя монета");
     await page.getByLabel("Тикер", { exact: true }).fill("SNOW");
     await press("Выпустить за 350 W");
-    await press("Купить монеты на весь баланс");
-    await press("Продать все монеты этого выпуска");
+    await page.getByRole("img", { name: /Курс монеты/ }).waitFor();
+    await press("Купить макс");
+    await press("Продать всё");
     assert.equal((await state()).customCoins[0].holding, 0);
     await go("community");
     await press("Мира Волкова");
@@ -360,7 +362,7 @@ const fs = require("node:fs");
     );
     await page
       .getByLabel("Карточка капитала")
-      .getByText("Доступно", { exact: true })
+      .getByText("Свободный баланс", { exact: true })
       .waitFor();
     await press("Оформление карты");
     await press("Титан");

@@ -1,3 +1,4 @@
+import { PriceTrail } from "./PriceTrail";
 import { useState } from "react";
 import { money } from "./catalog";
 import { preparePhoto } from "./capitalCard";
@@ -83,6 +84,22 @@ export function CustomCoins({ g, act }: Pick<Props, "g" | "act">) {
               {coin.name} · {coin.symbol}
             </b>
           </div>
+          <PriceTrail
+            title="Курс монеты · последние 4 игровых часа"
+            points={Array.from(
+              {
+                length: Math.min(
+                  48,
+                  Math.floor((g.min - coin.listedAt) / 5) + 1,
+                ),
+              },
+              (_, i) =>
+                customCoinPrice(
+                  coin,
+                  Math.max(coin.listedAt, g.min - 235) + i * 5,
+                ),
+            )}
+          />
           <Metrics
             rows={[
               ["Курс", money(price, 2) + " W"],
@@ -117,14 +134,17 @@ export function CustomCoins({ g, act }: Pick<Props, "g" | "act">) {
               disabled={maximumBuy(g.cash, price, 10000) <= 0}
               onClick={() => act("customBuy", selected, 1, "all")}
             >
-              Купить монеты на весь баланс
+              Купить макс
             </button>
             <button
               className="outline"
               disabled={!coin.holding}
               onClick={() => act("customSell", selected, 1, "all")}
             >
-              Продать все монеты этого выпуска
+              Продать всё
+            </button>
+            <button className="outline" onClick={() => act("liquidateCrypto")}>
+              Продать весь криптопортфель
             </button>
           </div>
         </>

@@ -1,3 +1,4 @@
+import { PriceTrail } from "./PriceTrail";
 import { CustomCoins } from "./customCoins";
 import { customCoinPrice, maximumBuy } from "./localMarket";
 import { useState } from "react";
@@ -213,6 +214,15 @@ export function Equities({ g, act }: Props) {
             ))}
           </select>
         </Field>
+        <PriceTrail
+          title="Цена акции · история"
+          points={[
+            ...g.shareHistory
+              .map((sample) => sample.prices[k])
+              .filter(Number.isFinite),
+            price,
+          ]}
+        />
         <Metrics
           rows={[
             ["Цена акции", money(sharePrice(g, k), 2) + " W"],
@@ -256,14 +266,14 @@ export function Equities({ g, act }: Props) {
             disabled={maximumBuy(g.cash, price) < 1}
             onClick={() => act("sharesBuy", k, 1, "all")}
           >
-            Купить на весь баланс
+            Купить макс
           </button>
           <button
             className="outline"
             disabled={!g.shares[k]}
             onClick={() => act("sharesSell", k, 1, "all")}
           >
-            Продать все акции эмитента
+            Продать всё
           </button>
           <button
             className="outline"

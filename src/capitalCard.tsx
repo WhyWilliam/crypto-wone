@@ -1,10 +1,20 @@
+import { money } from "./catalog";
 import { useRef, useState } from "react";
-import { Eye, EyeOff, Nfc, Palette, Upload } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Nfc,
+  Palette,
+  Upload,
+  Layers3,
+  ChartNoAxesColumn,
+} from "lucide-react";
 import { AnimatedMoney, Mark } from "./visuals";
 import { Sheet } from "./ui";
 import "./capitalCard.css";
 
 const designs = [
+  ["blossom", "Сакура"],
   ["alpine", "Альпийская"],
   ["carbon", "Карбон"],
   ["silver", "Титан"],
@@ -22,7 +32,7 @@ type Appearance = {
 };
 const storageKey = "wone-capital-card";
 const initial: Appearance = {
-  design: "alpine",
+  design: "blossom",
   photo: "",
   shade: 45,
   x: 50,
@@ -69,17 +79,28 @@ export async function preparePhoto(file: File, maxSide = 1000) {
   }
 }
 
+type CardFigures = {
+  cash: number;
+  capital: number;
+  income: number;
+  changePercent: number | null;
+  duration: string;
+  hidden: boolean;
+};
+
 function CardFace({
   appearance,
   cash,
+  capital,
+  income,
+  changePercent,
+  duration,
   hidden,
   preview,
   onEdit,
   onPrivacy,
-}: {
+}: CardFigures & {
   appearance: Appearance;
-  cash: number;
-  hidden: boolean;
   preview?: boolean;
   onEdit?: () => void;
   onPrivacy?: () => void;
@@ -99,8 +120,14 @@ function CardFace({
           style={{ objectPosition: appearance.x + "% " + appearance.y + "%" }}
         />
       )}
+      {appearance.design === "blossom" && (
+        <img className="card-photo" src="./card-blossoms.webp" alt="" />
+      )}
       {appearance.design === "alpine" && (
-        <img className="card-photo" src="./winter-ridges.svg" alt="" />
+        <img className="card-photo" src="./card-alpine.webp" alt="" />
+      )}
+      {appearance.design === "ocean" && (
+        <img className="card-photo" src="./card-ocean.webp" alt="" />
       )}
       <div
         className="card-finish"
@@ -108,10 +135,11 @@ function CardFace({
       />
       <div className="card-brand-row">
         <div className="capital-card-brand">
-          <Mark size={27} />
-          <span>
-            CRYPTO <b>WONE</b>
-          </span>
+          <Mark size={46} />
+          <div className="card-wordmark">
+            <span>CRYPTO WONE</span>
+            <small>СИМУЛЯТОР ПРЕДПРИНИМАТЕЛЕЙ</small>
+          </div>
         </div>
         {onEdit && (
           <button
@@ -154,9 +182,26 @@ function CardFace({
       </div>
       <div className="capital-card-bottom">
         <div>
-          <div className="capital-card-label">Доступно</div>
+          <div className="capital-card-label">Свободный баланс</div>
           <div className="capital-card-amount">
-            {hidden ? "••••" : <AnimatedMoney value={cash} />} <small>W</small>
+            <span>{hidden ? "••••" : <AnimatedMoney value={cash} />} W</span>
+            {!hidden && changePercent !== null && (
+              <span className="card-trend">
+                <b
+                  className={
+                    changePercent < 0
+                      ? "neg"
+                      : changePercent > 0
+                        ? "pos"
+                        : undefined
+                  }
+                >
+                  {changePercent > 0 ? "+" : ""}
+                  {money(changePercent, 2)}%
+                </b>{" "}
+                <small>{duration}</small>
+              </span>
+            )}
           </div>
         </div>
         {onPrivacy && (
@@ -170,19 +215,30 @@ function CardFace({
           </button>
         )}
       </div>
+      <div className="card-figures">
+        <div>
+          <Layers3 aria-hidden="true" />
+          <span>
+            <small>Общий капитал</small>
+            <b>{hidden ? "••••" : money(capital) + " W"}</b>
+          </span>
+        </div>
+        <div>
+          <ChartNoAxesColumn aria-hidden="true" />
+          <span>
+            <small>Доход в час</small>
+            <b>{hidden ? "••••" : money(income, 2) + " W/ч"}</b>
+          </span>
+        </div>
+      </div>
     </section>
   );
 }
 
 export function CapitalCard({
-  cash,
-  hidden,
   onPrivacy,
-}: {
-  cash: number;
-  hidden: boolean;
-  onPrivacy: () => void;
-}) {
+  ...figures
+}: CardFigures & { onPrivacy: () => void }) {
   const [appearance, setAppearance] = useState(loadAppearance);
   const [draft, setDraft] = useState<Appearance | null>(null);
   const [error, setError] = useState("");
@@ -230,7 +286,9 @@ export function CapitalCard({
   return (
     <>
       <CardFace
-        {...{ appearance, cash, hidden, onPrivacy }}
+        {...figures}
+        appearance={appearance}
+        onPrivacy={onPrivacy}
         onEdit={() => {
           setError("");
           setDraft(appearance);
@@ -238,7 +296,7 @@ export function CapitalCard({
       />
       {draft && (
         <Sheet title="Оформление карты" close={close}>
-          <CardFace appearance={draft} cash={cash} hidden={hidden} preview />
+          <CardFace {...figures} appearance={draft} preview />
           <div className="card-swatches" role="group" aria-label="Дизайн карты">
             {designs.map(([id, label]) => (
               <button
@@ -248,7 +306,18 @@ export function CapitalCard({
                 aria-pressed={draft.design === id}
                 onClick={() => setDraft({ ...draft, design: id })}
               >
-                <span data-design={id} />
+                <span
+                  className="card-swatch-preview"
+                  data-design={id}
+                  aria-hidden="true"
+                >
+                  <Mark size={21} />
+                  <small>CRYPTO WONE</small>
+                  <i className="card-swatch-chip" />
+                  <strong>
+                    {figures.hidden ? "••••" : money(figures.cash)} W
+                  </strong>
+                </span>
                 {label}
               </button>
             ))}

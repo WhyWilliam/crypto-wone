@@ -139,7 +139,8 @@
     var(--button-frost) right top / 68px 23px no-repeat,
     radial-gradient(ellipse at 18% 0%, #d8e7ed38, transparent 46%),
     radial-gradient(ellipse at 84% 0%, #d9e6ef21, transparent 33%),
-    linear-gradient(160deg, #ffffff12, #ffffff03 50%, #ffffff09), #0d1011;
+    linear-gradient(160deg, #ffffff12, #ffffff03 50%, #ffffff09),
+    #0d1011;
   box-shadow:
     inset 0 1px #ffffff24,
     inset 1px 0 #ffffff0a,
@@ -171,7 +172,8 @@ nav .navpill {
   background:
     var(--button-frost) right top / 45px 15px no-repeat,
     radial-gradient(ellipse at 22% 0%, #deefff39, transparent 48%),
-    linear-gradient(157deg, #ffffff22, #ffffff06 50%, #ffffff15), #191d20;
+    linear-gradient(157deg, #ffffff22, #ffffff06 50%, #ffffff15),
+    #191d20;
   box-shadow: inset 0 1px #ffffff37;
 }
 header.home-header .topbar {
@@ -231,10 +233,21 @@ header.home-header .topbar {
 }
 
 @media (max-width: 690px) {
-  .winter-welcome { position: relative; }
-  .winter-welcome .eyebrow { padding-right: 96px; min-height: 19px; }
-  .winter-welcome .winter-clock { position: absolute; top: -6px; right: 0; }
-  .winter-welcome .winter-clock span { display: none; }
+  .winter-welcome {
+    position: relative;
+  }
+  .winter-welcome .eyebrow {
+    padding-right: 96px;
+    min-height: 19px;
+  }
+  .winter-welcome .winter-clock {
+    position: absolute;
+    top: -6px;
+    right: 0;
+  }
+  .winter-welcome .winter-clock span {
+    display: none;
+  }
 }
 
 .module-coin .earn-button {
@@ -276,12 +289,19 @@ header.home-header .topbar {
   .module-actions button {
     background:
       var(--button-frost) right top / 55px 19px no-repeat,
-      linear-gradient(160deg, #b5d2e235, #ffffff04 46%), #101315;
+      linear-gradient(160deg, #b5d2e235, #ffffff04 46%),
+      #101315;
   }
 }
 
-.account > .player-avatar { width: 100%; height: 100%; font-size: .76rem; }
-.account { padding: 0; }
+.account > .player-avatar {
+  width: 100%;
+  height: 100%;
+  font-size: 0.76rem;
+}
+.account {
+  padding: 0;
+}
 .player-avatar {
   display: grid;
   place-items: center;
@@ -293,7 +313,12 @@ header.home-header .topbar {
   color: #f4f7fa;
   font-weight: 700;
 }
-.player-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.player-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .player-card {
   padding: clamp(16px, 4vw, 28px);
   margin: 0 0 17px;
@@ -302,15 +327,81 @@ header.home-header .topbar {
   background: linear-gradient(145deg, #1d2226, #0b0c0d 68%);
   box-shadow: inset 0 1px #ffffff1a;
 }
-.player-card-identity { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
-.player-card .player-avatar { width: 62px; border: 1px solid #c4d8e260; font-size: 1.16rem; }
-.player-card-names { flex: 1; min-width: 110px; overflow-wrap: anywhere; }
-.player-card-names h2 { font-size: 1.35rem; margin: 0; }
-.player-card-names p { margin: 3px 0 0; color: #aebcc6; }
-.player-title { border: 1px solid #ffffff24; border-radius: 999px; padding: 4px 10px; color: #cbd4da; font-size: .78rem; }
-.player-metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin: 18px 0 12px; }
-.player-metrics > div { border-top: 1px solid #ffffff1c; padding-top: 8px; display: grid; gap: 3px; }
-.player-metrics b { font-size: 1.06rem; }
-.player-card progress { display: block; width: 100%; height: 7px; }
+.player-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.player-card .player-avatar {
+  width: 62px;
+  border: 1px solid #c4d8e260;
+  font-size: 1.16rem;
+}
+.player-card-names {
+  flex: 1;
+  min-width: 110px;
+  overflow-wrap: anywhere;
+}
+.player-card-names h2 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.player-card-names p {
+  margin: 3px 0 0;
+  color: #aebcc6;
+}
+.player-title {
+  border: 1px solid #ffffff24;
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: #cbd4da;
+  font-size: 0.78rem;
+}
+.player-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 7px;
+  margin: 18px 0 12px;
+}
+.player-metrics > div {
+  border-top: 1px solid #ffffff1c;
+  padding-top: 8px;
+  display: grid;
+  gap: 3px;
+}
+.player-metrics b {
+  font-size: 1.06rem;
+}
+.player-card progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+}
 
-.without-frost { --button-frost: linear-gradient(transparent, transparent); }
+.without-frost {
+  --button-frost: linear-gradient(transparent, transparent);
+}
+
+.price-trail {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid #ffffff22;
+  border-radius: 14px;
+  background: #111416;
+}
+.price-trail figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.price-trail figcaption span {
+  white-space: nowrap;
+}
+.price-trail svg {
+  width: 100%;
+  height: 90px;
+  display: block;
+  margin: 8px 0;
+}

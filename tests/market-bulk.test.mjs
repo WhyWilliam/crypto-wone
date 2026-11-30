@@ -44,3 +44,35 @@ test("Массовый ремонт и снятие из всех касс", () 
   assert.equal(g.cash, balance + 700);
   assert(g.firms.every((company) => company.funds === 0));
 });
+
+test("Максимальная покупка штатной монеты и общий выход из криптопортфеля", () => {
+  const game = fresh();
+  perform(game, {
+    type: "newCoin",
+    text: JSON.stringify({ name: "Горная", symbol: "ALP", avatar: "" }),
+  });
+  perform(game, { type: "customBuy", q: 2 });
+  perform(game, { type: "buy", i: 2, text: "all" });
+  assert(game.cash >= 0 && game.cash < 0.01);
+  assert(game.holdings[2] > 0);
+  perform(game, { type: "liquidateCrypto" });
+  assert(game.customCoins.every((coin) => coin.holding === 0));
+  assert(game.holdings.every((units) => units === 0));
+  assert(game.basis.every((cost) => cost === 0));
+  assert(Math.abs(game.cash - 4650) < 1e-6);
+});
+
+test("Массовая починка начисляет общую стоимость и ждёт реальный час", () => {
+  const game = fresh();
+  perform(game, { type: "buyRig" });
+  game.rigs[0].wear = 20;
+  const cash = game.cash;
+  perform(game, { type: "repairAll" });
+  assert.equal(game.cash, cash - 200);
+  assert(game.nextBulkRepair > Date.now() + 3500000);
+  game.rigs[0].wear = 10;
+  assert.throws(() => perform(game, { type: "repairAll" }), /час/);
+  game.nextBulkRepair = Date.now() - 1;
+  perform(game, { type: "repairAll" });
+  assert.equal(game.rigs[0].wear, 0);
+});
