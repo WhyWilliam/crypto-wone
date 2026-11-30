@@ -1,0 +1,241 @@
+// Run against the built app with Playwright installed in the test environment.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.CHROME_BIN
+      ? { executablePath: process.env.CHROME_BIN }
+      : {}),
+  });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: "ru-RU",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage(),
+      errors = [];
+    page.setDefaultTimeout(10000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("response", (r) => {
+      if (r.url().startsWith(base) && r.status() >= 400)
+        errors.push(r.status() + " " + r.url());
+    });
+    const base = process.argv[2] || "http://127.0.0.1:4287/",
+      key = "crypto-wone-demo-v1";
+    const state = () =>
+      page.evaluate((k) => JSON.parse(localStorage.getItem(k)).state.g, key);
+    const go = async (route) => {
+      await page.evaluate((r) => {
+        location.hash = "/" + r;
+      }, route);
+      await page.waitForTimeout(160);
+      await page.locator(".skeleton").waitFor({ state: "hidden" });
+    };
+    const btn = (name, parent = page) =>
+      parent.getByRole("button", { name, exact: true });
+    const press = async (name) => btn(name).click();
+    const until = async (fn) =>
+      page.waitForFunction(fn, key, { timeout: 8000 });
+    const dialog = () => page.getByRole("dialog");
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
+    await page.evaluate((k) => {
+      localStorage.setItem(
+        k,
+        JSON.stringify({
+          version: 1,
+          state: {
+            g: {
+              cash: 84567,
+              min: 60,
+              speed: 1,
+              haptic: true,
+              holdings: [2, 0, 0, 0, 0, 0, 0, 0],
+              stars: [0],
+              rigs: [],
+              rooms: [{ id: 1, kind: 0, level: 1, tenant: false }],
+              firms: [],
+              resources: 11,
+              budgets: [9400, 12500, 8700, 11000],
+              friends: [],
+              corp: "",
+              groups: [],
+              partnership: false,
+              contractUntil: 0,
+              xp: 20,
+              count: 2,
+              serial: 2,
+              income: [0, 0, 0],
+              history: [{ t: 0, label: "Контроль v1", value: 84567 }],
+              equity: [{ t: 0, v: 100000 }],
+              trades: 0,
+              badges: ["land"],
+            },
+          },
+        }),
+      );
+    }, key);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
+    assert((await state()).history.some((h) => h.label === "Контроль v1"));
+    assert.equal((await state()).rooms[0].id, 1);
+    await press("Скрыть баланс");
+    assert((await state()).cashHidden);
+    await press("Показать баланс");
+    await go("world/realty/1");
+    await press("Предложить аренду");
+    await dialog().getByRole("spinbutton").fill("38");
+    await press("Заключить договор");
+    assert((await state()).rooms[0].tenant);
+    await press("Продлить");
+    await press("Продлить договор");
+    await press("Завершить аренду");
+    await go("world/mining");
+    await page.getByRole("button", { name: /Arc G4/ }).click();
+    await dialog()
+      .getByRole("button", { name: /Купить/ })
+      .click();
+    await page.getByRole("button", { name: /Arc G4/ }).click();
+    await press("Установить");
+    assert.equal((await state()).rigs[0].room, 1);
+    await btn("Закрыть", dialog()).click();
+    await go("world/firms");
+    await page.getByRole("button", { name: /Завод оборудования/ }).click();
+    await dialog().getByRole("textbox").fill("Тестовая линия");
+    await dialog().getByRole("checkbox").check();
+    await dialog()
+      .getByRole("button", { name: /Создать предприятие/ })
+      .click();
+    await page.getByRole("button", { name: /Тестовая линия/ }).click();
+    await press("Нанять · 120 W");
+    assert.equal((await state()).firms[0].staff.length, 1);
+    await go("profile/settings");
+    await press("×30");
+    await until(
+      (k) => JSON.parse(localStorage.getItem(k)).state.g.firms[0].stock > 0.01,
+    );
+    await go("world/firms/" + (await state()).firms[0].id);
+    await press("На общий склад");
+    assert((await state()).goods[1] > 0);
+    await go("world/market");
+    await page.getByRole("searchbox").fill("Сырьё");
+    await press("Сделка");
+    await dialog().getByRole("spinbutton").fill("20");
+    await dialog()
+      .getByRole("button", { name: /Купить ·/ })
+      .click();
+    await go("world/orders");
+    await page.getByRole("button", { name: /Доставка сырья/ }).click();
+    await press("Согласовать условия");
+    await press("Передать и получить оплату");
+    assert.equal((await state()).orders.at(-1).status, "done");
+    await go("exchange/0");
+    await press("Купить VTX");
+    await press("Продать");
+    await press("Продать VTX");
+    await press("Линия");
+    await page.getByText("Параметры графика и позиция").click();
+    await page.getByLabel("Сравнение", { exact: true }).selectOption("1");
+    await page.getByRole("checkbox").check();
+    await page.locator("canvas").first().waitFor();
+    await press("Акции компаний");
+    await press("Купить акции");
+    assert.equal((await state()).shares[0], 1);
+    await press("Продать акции");
+    await go("community");
+    await press("Мира Волкова");
+    await press("Добавить в друзья");
+    await press("Отработать смену · 85 W");
+    await btn("Закрыть", dialog()).click();
+    await press("Друзья");
+    await btn("Мира Волкова").waitFor();
+    await go("world/regions");
+    await press("Торговая бухта");
+    assert.equal((await state()).region, 1);
+    await go("world/science");
+    await page
+      .getByRole("button", { name: /Исследовать/ })
+      .first()
+      .click();
+    assert((await state()).tech.includes(0));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Наука и технологии" }).waitFor();
+    assert((await state()).tech.includes(0));
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      for (const path of [
+        "home",
+        "exchange/3",
+        "world",
+        "world/regions",
+        "world/realty",
+        "world/realty/1",
+        "world/firms",
+        "world/mining",
+        "world/market",
+        "world/orders",
+        "world/science",
+        "community",
+        "profile/settings",
+      ]) {
+        await go(path);
+        const overflow = await page.evaluate(() =>
+          document.documentElement.scrollWidth <= innerWidth
+            ? []
+            : [...document.querySelectorAll("main *")]
+                .filter((n) => n.getBoundingClientRect().right > innerWidth + 1)
+                .slice(0, 5)
+                .map((n) => n.tagName + "." + n.className),
+        );
+        assert.equal(
+          overflow.length,
+          0,
+          "Overflow " + path + " " + width + " " + overflow.join(","),
+        );
+      }
+    }
+    await go("profile/settings");
+    await press("Сбросить прогресс");
+    await press("Отмена");
+    assert((await state()).count > 0);
+    await press("Сбросить прогресс");
+    await press("Да, начать заново");
+    assert.equal((await state()).cash, 100000);
+    await page.setViewportSize({width:390,height:844});
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await go("home");await press("Настроить");
+    await page.waitForTimeout(420);
+    const handle=await page.locator(".dragstrip").boundingBox();
+    assert(handle);
+    const startX=handle.x+handle.width/2,startY=handle.y+handle.height/2;
+    await page.mouse.move(startX,startY);await page.mouse.down();
+    await page.mouse.move(startX,startY+130,{steps:10});await page.mouse.up();
+    await dialog().waitFor({state:"hidden"});
+    assert.deepEqual(errors, []);
+    if (process.env.SCREEN_DIR) {
+      fs.mkdirSync(process.env.SCREEN_DIR, { recursive: true });
+      for (const [route, width] of [
+        ["home", 1280],
+        ["world/regions", 390],
+        ["world/realty", 390],
+      ]) {
+        await page.setViewportSize({ width, height: 820 });
+        await go(route);
+        await page.screenshot({
+          path: process.env.SCREEN_DIR + "/" + route.replace("/", "-") + ".png",
+        });
+      }
+    }
+    console.log(
+      "Passed · v1 migration, leases, production, mining, NPC orders, exchange, shares, science, all major routes at 320/390/1280px, reload and confirmed reset.",
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

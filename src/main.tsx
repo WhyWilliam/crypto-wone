@@ -13,21 +13,37 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { dayTime } from "./catalog";
+import { events, dayTime } from "./catalog";
 import { type Action } from "./engine";
-const Economy=lazy(()=>import("./economy").then(m=>({default:m.Economy})));
-const Market=lazy(()=>import("./exchangeWorld").then(m=>({default:m.Market})));
-const RegionPage=lazy(()=>import("./exchangeWorld").then(m=>({default:m.RegionPage})));
-const OrderBook=lazy(()=>import("./exchangeWorld").then(m=>({default:m.OrderBook})));
-const Science=lazy(()=>import("./exchangeWorld").then(m=>({default:m.Science})));
+const Economy = lazy(() =>
+  import("./economy").then((m) => ({ default: m.Economy })),
+);
+const Market = lazy(() =>
+  import("./exchangeWorld").then((m) => ({ default: m.Market })),
+);
+const RegionPage = lazy(() =>
+  import("./exchangeWorld").then((m) => ({ default: m.RegionPage })),
+);
+const OrderBook = lazy(() =>
+  import("./exchangeWorld").then((m) => ({ default: m.OrderBook })),
+);
+const Science = lazy(() =>
+  import("./exchangeWorld").then((m) => ({ default: m.Science })),
+);
 import { Exchange, Home, World } from "./finance";
-const Community=lazy(()=>import("./social").then(m=>({default:m.Community})));
-const Profile=lazy(()=>import("./social").then(m=>({default:m.Profile})));
-import { buzz, telegram, useGame } from "./state";
+const Community = lazy(() =>
+  import("./social").then((m) => ({ default: m.Community })),
+);
+const Profile = lazy(() =>
+  import("./social").then((m) => ({ default: m.Profile })),
+);
+import { buzz, telegram, useGame, saveIssue } from "./state";
 import { Mark } from "./visuals";
 import "./style.css";
 import "./expansion.css";
-const Operations=lazy(()=>import("./operations").then(m=>({default:m.Operations})));
+const Operations = lazy(() =>
+  import("./operations").then((m) => ({ default: m.Operations })),
+);
 
 const nav = [
   ["home", "Главная", House],
@@ -43,7 +59,19 @@ function App() {
     [notice, setNotice] = useState<{ msg: string; error: boolean } | null>(
       null,
     );
-  const lastAction=useRef({key:"",at:0});
+  const lastAction = useRef({ key: "", at: 0 });
+  const period = Math.floor(g.min / 240),
+    priorPeriod = useRef(period);
+  useEffect(() => {
+    if (period > priorPeriod.current)
+      setNotice({
+        msg:
+          events[period % events.length][0] +
+          " · новые заказы на доске контрактов",
+        error: false,
+      });
+    priorPeriod.current = period;
+  }, [period]);
   const [root, sub, object] = path.split("/"),
     tab = nav.some((a) => a[0] === root) ? root : "home";
   useEffect(() => {
@@ -57,8 +85,9 @@ function App() {
       document
         .querySelector('script[src*="telegram.org/js"]')
         ?.addEventListener("load", telegram, { once: true });
-    const collapse=()=>document.documentElement.classList.toggle("compact",window.scrollY>80);
-    window.addEventListener("scroll",collapse,{passive:true});
+    const collapse = () =>
+      document.documentElement.classList.toggle("compact", window.scrollY > 80);
+    window.addEventListener("scroll", collapse, { passive: true });
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         const s = useGame.getState();
@@ -67,7 +96,8 @@ function App() {
     }, 1000);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("scroll",collapse);document.documentElement.classList.remove("compact");
+      window.removeEventListener("scroll", collapse);
+      document.documentElement.classList.remove("compact");
       window.removeEventListener("hashchange", change);
     };
   }, []);
@@ -82,12 +112,26 @@ function App() {
   }
   function act(type: string, i = 0, q = 1, text = "") {
     try {
-      const key=JSON.stringify([type,i,q,text]),now=performance.now();
-      if(lastAction.current.key===key&&now-lastAction.current.at<320)return false;
-      dispatch({type,i,q,text,requestId:crypto.randomUUID()} as Action);
-      lastAction.current={key,at:now};
+      const key = JSON.stringify([type, i, q, text]),
+        now = performance.now();
+      if (lastAction.current.key === key && now - lastAction.current.at < 320)
+        return false;
+      dispatch({ type, i, q, text, requestId: crypto.randomUUID() } as Action);
+      lastAction.current = { key, at: now };
       buzz();
-      if (!["star", "speed", "haptic", "group", "friend","region","privacy","quick","marketStar"].includes(type))
+      if (
+        ![
+          "star",
+          "speed",
+          "haptic",
+          "group",
+          "friend",
+          "region",
+          "privacy",
+          "quick",
+          "marketStar",
+        ].includes(type)
+      )
         setNotice({
           msg: "Готово · " + useGame.getState().g.history[0].label,
           error: false,
@@ -131,6 +175,11 @@ function App() {
         </div>
       </header>
       <main>
+        {saveIssue && (
+          <div role="alert" className="panel">
+            {saveIssue}
+          </div>
+        )}
         <div className="sessionline">
           <span>
             <Activity size={14} /> Экономический симулятор
@@ -140,31 +189,49 @@ function App() {
             {dayTime(g.min)} <b>×{g.speed}</b>
           </button>
         </div>
-        <Suspense fallback={<div className="skeleton" aria-label="Загрузка раздела"/>}><motion.div
-          key={path}
-          initial={{ opacity: 0.3, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18 }}
+        <Suspense
+          fallback={<div className="skeleton" aria-label="Загрузка раздела" />}
         >
-          {tab === "home" ? (
-            <Home {...props} />
-          ) : tab === "exchange" ? (
-            <Exchange
-              {...props}
-              selected={sub !== undefined ? Number(sub) : 0}
-            />
-          ) : tab === "world" ? (
-            sub==="realty"||sub==="firms"?<Operations {...props} property={sub==="realty"} objectId={Number(object)}/>:sub==="regions"?<RegionPage {...props}/>:sub==="market"?<Market {...props}/>:sub==="orders"?<OrderBook {...props}/>:sub==="science"?<Science {...props}/>:sub==="mining" ? (
-              <Economy {...props} />
+          <motion.div
+            key={path}
+            initial={{ opacity: 0.3, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {tab === "home" ? (
+              <Home {...props} />
+            ) : tab === "exchange" ? (
+              <Exchange
+                {...props}
+                selected={sub !== undefined ? Number(sub) : 0}
+              />
+            ) : tab === "world" ? (
+              sub === "realty" || sub === "firms" ? (
+                <Operations
+                  {...props}
+                  property={sub === "realty"}
+                  objectId={Number(object)}
+                />
+              ) : sub === "regions" ? (
+                <RegionPage {...props} />
+              ) : sub === "market" ? (
+                <Market {...props} />
+              ) : sub === "orders" ? (
+                <OrderBook {...props} />
+              ) : sub === "science" ? (
+                <Science {...props} />
+              ) : sub === "mining" ? (
+                <Economy {...props} />
+              ) : (
+                <World go={go} />
+              )
+            ) : tab === "community" ? (
+              <Community {...props} />
             ) : (
-              <World go={go} />
-            )
-          ) : tab === "community" ? (
-            <Community {...props} />
-          ) : (
-            <Profile {...props} settings={sub === "settings"} />
-          )}
-        </motion.div></Suspense>
+              <Profile {...props} settings={sub === "settings"} />
+            )}
+          </motion.div>
+        </Suspense>
         <footer>
           <span>CRYPTO WONE · Игровая экономика</span>
           <a

@@ -1,16 +1,286 @@
-import {useState} from 'react'
-import {ArrowLeft,ChevronRight} from 'lucide-react'
-import {dayTime,rigs,realty,money} from './catalog'
-import {capacity,performance,rigCost} from './engine'
-import {regions} from './district'
-import {Empty,Field,Filter,Metrics,ItemImage} from './controls'
-import {Seg,Sheet,type Props} from './ui'
-const w=(n:number)=>money(n,2)+' W'
-export function Economy({g,act,go}:Props){
- const [tab,setTab]=useState(0),[kind,setKind]=useState(0),[query,setQuery]=useState(''),[sort,setSort]=useState(0),[catalog,setCatalog]=useState<number|null>(null),[selected,setSelected]=useState<number|null>(null),[room,setRoom]=useState(''),[farm,setFarm]=useState('all')
- const stock=rigs.map((d,i)=>({d,i})).filter(({d})=>(kind===0||d[1]===(kind===1?'GPU':'ASIC'))&&d[0].toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort?(rigCost(g,a.i)-rigCost(g,b.i))*(sort===1?1:-1):0)
- const r=g.rigs.find(x=>x.id===selected),p=r&&performance(g,r),spaces=g.rooms.filter(x=>capacity(g,x)>0)
- return <><button className="textbtn back" onClick={()=>go('world')}><ArrowLeft size={16}/> Мир</button><div className="pageheading"><h1>Майнинг</h1><span className="walletmini">{w(g.cash)}</span></div><Seg items={['Магазин','Мои фермы','Аренда мощности']} value={tab} set={setTab}/>{tab===0?<><Filter {...{query,setQuery,sort,setSort}}/><Seg items={['Все модели','GPU','ASIC']} value={kind} set={setKind}/><div className="asset-grid">{stock.map(({d,i})=><button key={d[0]} className="asset-card" onClick={()=>setCatalog(i)}><ItemImage name={d[1].toLowerCase()}/><small>{d[1]} · поколение {i<8?1:i<12?2:3}</small><h2>{d[0]}</h2><p>{d[3]} MH/s · {money(d[4],2)} кВт</p><div className="assetfoot"><b>{w(rigCost(g,i))}</b><ChevronRight size={16}/></div></button>)}</div>{!stock.length&&<Empty title="Моделей не найдено"/>}</>:tab===1?<><section className="panel fold"><div className="splitrow"><h2>Сводка ферм</h2><button className="outline" onClick={()=>act("deployRig")}>Собрать GPU · 3 модуля</button></div><Metrics rows={[[ 'Хешрейт',money(g.rigs.reduce((n,r)=>n+performance(g,r).hash,0),1)+' MH/s'],['Добыча',money(g.rigs.reduce((n,r)=>n+performance(g,r).units,0),3)+' VTX/ч'],['Электричество',w(g.rigs.reduce((n,r)=>n+performance(g,r).cost,0))+'/ч'],['Доход за игру',w(g.income[1])]]}/><Field title="Площадка"><select value={farm} onChange={e=>setFarm(e.target.value)}><option value="all">Все площадки</option><option value="stock">На складе</option>{g.rooms.filter(x=>realty[x.kind][4]>0).map(x=><option key={x.id} value={x.id}>{realty[x.kind][0]} №{x.id} · {regions[x.region].name}</option>)}</select></Field></section><div className="asset-grid">{g.rigs.filter(x=>farm==='all'||(x.room===null?'stock':String(x.room))===farm).map(x=><button className="asset-card" key={x.id} onClick={()=>{setSelected(x.id);setRoom('')}}><ItemImage name={rigs[x.kind][1].toLowerCase()}/><small>{x.rentalUntil>g.min?'У инженера до '+dayTime(x.rentalUntil):x.room?'Площадка №'+x.room:'На складе'}</small><h2>{rigs[x.kind][0]}</h2><div className="assetfoot">Уровень {x.level}<ChevronRight size={16}/></div></button>)}</div>{!g.rigs.length&&<Empty title="Ферма пока пуста">Купите оборудование и установите его в помещение.</Empty>}</>:<section className="panel fold"><ItemImage name="farm"/><h2>Резерв вычислений</h2><p>Лев Орлов (NPC) сдаёт мощность на 3 игровых часа. Каждые 60 игровых минут вы получаете 0,08 VTX.</p><button className="primary" disabled={g.powerUntil>g.min} onClick={()=>act('cloud')}>{g.powerUntil>g.min?'Действует до '+dayTime(g.powerUntil):'Арендовать за 40 W'}</button></section>}
- {catalog!==null&&<Sheet title={rigs[catalog][0]} close={()=>setCatalog(null)}><ItemImage name={rigs[catalog][1].toLowerCase()} large/><p>{rigs[catalog][3]} MH/s · {rigs[catalog][4]} кВт. Для установки нужно свободное место в собственном помещении.</p><button className="primary full" onClick={()=>{if(act('buyRig',catalog)){setCatalog(null);setTab(1)}}}>Купить · {w(rigCost(g,catalog))}</button></Sheet>}
- {r&&p&&<Sheet title={rigs[r.kind][0]} close={()=>setSelected(null)}><Metrics rows={[[ 'Хешрейт',money(p.hash,1)+' MH/s'],['Температура',money(p.temp)+' °C'],['Износ',money(r.wear,2)+'%'],['Мощность',money(r.room?p.power:0,2)+' кВт'],['Охлаждение',r.cool],['Уровень',r.level]]}/>{!r.room&&<Field title="Помещение"><select value={room} onChange={e=>setRoom(e.target.value)}><option value="">Первое свободное</option>{spaces.map(s=><option key={s.id} value={s.id}>{realty[s.kind][0]} №{s.id}</option>)}</select></Field>}<div className="actions"><button className="primary" disabled={r.rentalUntil>g.min} onClick={()=>act(r.room?'remove':'install',r.id,1,room)}>{r.room?'Снять':'Установить'}</button><button className="outline" disabled={r.level>=5} onClick={()=>act('upgradeRig',r.id)}>Улучшить · {w(Math.ceil(rigs[r.kind][2]*.28*r.level))}</button><button className="outline" disabled={r.cool>=5} onClick={()=>act('cool',r.id)}>Охлаждение · {w(Math.ceil(rigs[r.kind][2]*.12*(r.cool+1)))}</button><button className="outline" disabled={r.wear<=.01} onClick={()=>act('repair',r.id)}>Ремонт · {w(Math.ceil(rigs[r.kind][2]*r.wear/250))}</button><button className="outline" disabled={r.rentalUntil>g.min||r.room!==null} onClick={()=>act('rigLease',r.id)}>Сдать на 6 ч · {w(Math.ceil(rigs[r.kind][2]*.025))}</button></div></Sheet>}</>
+import { useState } from "react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import { dayTime, rigs, realty, money } from "./catalog";
+import { capacity, performance, rigCost } from "./engine";
+import { regions } from "./district";
+import { Empty, Field, Filter, Metrics, ItemImage } from "./controls";
+import { Seg, Sheet, type Props } from "./ui";
+const w = (n: number) => money(n, 2) + " W";
+export function Economy({ g, act, go }: Props) {
+  const [tab, setTab] = useState(0),
+    [kind, setKind] = useState(0),
+    [query, setQuery] = useState(""),
+    [sort, setSort] = useState(0),
+    [catalog, setCatalog] = useState<number | null>(null),
+    [selected, setSelected] = useState<number | null>(null),
+    [room, setRoom] = useState(""),
+    [farm, setFarm] = useState("all");
+  const stock = rigs
+    .map((d, i) => ({ d, i }))
+    .filter(
+      ({ d }) =>
+        (kind === 0 || d[1] === (kind === 1 ? "GPU" : "ASIC")) &&
+        d[0].toLowerCase().includes(query.toLowerCase()),
+    )
+    .sort((a, b) =>
+      sort ? (rigCost(g, a.i) - rigCost(g, b.i)) * (sort === 1 ? 1 : -1) : 0,
+    );
+  const r = g.rigs.find((x) => x.id === selected),
+    p = r && performance(g, r),
+    spaces = g.rooms.filter((x) => capacity(g, x) > 0);
+  return (
+    <>
+      <button className="textbtn back" onClick={() => go("world")}>
+        <ArrowLeft size={16} /> Мир
+      </button>
+      <div className="pageheading">
+        <h1>Майнинг</h1>
+        <span className="walletmini">{w(g.cash)}</span>
+      </div>
+      <Seg
+        items={["Магазин", "Мои фермы", "Аренда мощности"]}
+        value={tab}
+        set={setTab}
+      />
+      {tab === 0 ? (
+        <>
+          <Filter {...{ query, setQuery, sort, setSort }} />
+          <Seg
+            items={["Все модели", "GPU", "ASIC"]}
+            value={kind}
+            set={setKind}
+          />
+          <div className="asset-grid">
+            {stock.map(({ d, i }) => (
+              <button
+                key={d[0]}
+                className="asset-card"
+                onClick={() => setCatalog(i)}
+              >
+                <ItemImage name={d[1].toLowerCase()} />
+                <small>
+                  {d[1]} · поколение {i < 8 ? 1 : i < 12 ? 2 : 3}
+                </small>
+                <h2>{d[0]}</h2>
+                <p>
+                  {d[3]} MH/s · {money(d[4], 2)} кВт
+                </p>
+                <div className="assetfoot">
+                  <b>{w(rigCost(g, i))}</b>
+                  <ChevronRight size={16} />
+                </div>
+              </button>
+            ))}
+          </div>
+          {!stock.length && <Empty title="Моделей не найдено" />}
+        </>
+      ) : tab === 1 ? (
+        <>
+          <section className="panel fold">
+            <div className="splitrow">
+              <h2>Сводка ферм</h2>
+              <button className="outline" onClick={() => act("deployRig")}>
+                Собрать GPU · 3 модуля
+              </button>
+            </div>
+            <Metrics
+              rows={[
+                [
+                  "Хешрейт",
+                  money(
+                    g.rigs.reduce((n, r) => n + performance(g, r).hash, 0),
+                    1,
+                  ) + " MH/s",
+                ],
+                [
+                  "Добыча",
+                  money(
+                    g.rigs.reduce((n, r) => n + performance(g, r).units, 0),
+                    3,
+                  ) + " VTX/ч",
+                ],
+                [
+                  "Электричество",
+                  w(g.rigs.reduce((n, r) => n + performance(g, r).cost, 0)) +
+                    "/ч",
+                ],
+                ["Доход за игру", w(g.income[1])],
+              ]}
+            />
+            <Field title="Площадка">
+              <select value={farm} onChange={(e) => setFarm(e.target.value)}>
+                <option value="all">Все площадки</option>
+                <option value="stock">На складе</option>
+                {g.rooms
+                  .filter((x) => realty[x.kind][4] > 0)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {realty[x.kind][0]} №{x.id} · {regions[x.region].name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </section>
+          <div className="asset-grid">
+            {g.rigs
+              .filter(
+                (x) =>
+                  farm === "all" ||
+                  (x.room === null ? "stock" : String(x.room)) === farm,
+              )
+              .map((x) => (
+                <button
+                  className="asset-card"
+                  key={x.id}
+                  onClick={() => {
+                    setSelected(x.id);
+                    setRoom("");
+                  }}
+                >
+                  <ItemImage name={rigs[x.kind][1].toLowerCase()} />
+                  <small>
+                    {x.rentalUntil > g.min
+                      ? "У инженера до " + dayTime(x.rentalUntil)
+                      : x.room
+                        ? "Площадка №" + x.room
+                        : "На складе"}
+                  </small>
+                  <h2>{rigs[x.kind][0]}</h2>
+                  <div className="assetfoot">
+                    Уровень {x.level}
+                    <ChevronRight size={16} />
+                  </div>
+                </button>
+              ))}
+          </div>
+          {!g.rigs.length && (
+            <Empty title="Ферма пока пуста">
+              Купите оборудование и установите его в помещение.
+            </Empty>
+          )}
+        </>
+      ) : (
+        <section className="panel fold">
+          <ItemImage name="farm" />
+          <h2>Резерв вычислений</h2>
+          <p>
+            Лев Орлов (NPC) сдаёт мощность на 3 игровых часа. Каждые 60 игровых
+            минут вы получаете 0,08 VTX.
+          </p>
+          <button
+            className="primary"
+            disabled={g.powerUntil > g.min}
+            onClick={() => act("cloud")}
+          >
+            {g.powerUntil > g.min
+              ? "Действует до " + dayTime(g.powerUntil)
+              : "Арендовать за 40 W"}
+          </button>
+        </section>
+      )}
+      <details className="panel fold">
+        <summary>Производство и расходы по часам</summary>
+        {g.flows.filter((n) => n.ore || n.elec).length ? (
+          g.flows
+            .filter((n) => n.ore || n.elec)
+            .slice(-12)
+            .reverse()
+            .map((n) => (
+              <div key={n.t} className="lineitem">
+                <span>
+                  {dayTime(n.t)}
+                  <small>Добыто {money(n.ore, 4)} VTX</small>
+                </span>
+                <b>{w(n.elec)} за питание</b>
+              </div>
+            ))
+        ) : (
+          <p>После запуска фермы здесь появятся её показатели.</p>
+        )}
+      </details>
+      {catalog !== null && (
+        <Sheet title={rigs[catalog][0]} close={() => setCatalog(null)}>
+          <ItemImage name={rigs[catalog][1].toLowerCase()} large />
+          <p>
+            {rigs[catalog][3]} MH/s · {rigs[catalog][4]} кВт. Для установки
+            нужно свободное место в собственном помещении.
+          </p>
+          <button
+            className="primary full"
+            onClick={() => {
+              if (act("buyRig", catalog)) {
+                setCatalog(null);
+                setTab(1);
+              }
+            }}
+          >
+            Купить · {w(rigCost(g, catalog))}
+          </button>
+        </Sheet>
+      )}
+      {r && p && (
+        <Sheet title={rigs[r.kind][0]} close={() => setSelected(null)}>
+          <Metrics
+            rows={[
+              ["Хешрейт", money(p.hash, 1) + " MH/s"],
+              ["Температура", money(p.temp) + " °C"],
+              ["Износ", money(r.wear, 2) + "%"],
+              ["Мощность", money(r.room ? p.power : 0, 2) + " кВт"],
+              ["Охлаждение", r.cool],
+              ["Уровень", r.level],
+            ]}
+          />
+          {!r.room && (
+            <Field title="Помещение">
+              <select value={room} onChange={(e) => setRoom(e.target.value)}>
+                <option value="">Первое свободное</option>
+                {spaces.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {realty[s.kind][0]} №{s.id}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <div className="actions">
+            <button
+              className="primary"
+              disabled={r.rentalUntil > g.min}
+              onClick={() => act(r.room ? "remove" : "install", r.id, 1, room)}
+            >
+              {r.room ? "Снять" : "Установить"}
+            </button>
+            <button
+              className="outline"
+              disabled={r.level >= 5}
+              onClick={() => act("upgradeRig", r.id)}
+            >
+              Улучшить · {w(Math.ceil(rigs[r.kind][2] * 0.28 * r.level))}
+            </button>
+            <button
+              className="outline"
+              disabled={r.cool >= 5}
+              onClick={() => act("cool", r.id)}
+            >
+              Охлаждение · {w(Math.ceil(rigs[r.kind][2] * 0.12 * (r.cool + 1)))}
+            </button>
+            <button
+              className="outline"
+              disabled={r.wear <= 0.01}
+              onClick={() => act("repair", r.id)}
+            >
+              Ремонт · {w(Math.ceil((rigs[r.kind][2] * r.wear) / 250))}
+            </button>
+            <button
+              className="outline"
+              disabled={r.rentalUntil > g.min || r.room !== null}
+              onClick={() => act("rigLease", r.id)}
+            >
+              Сдать на 6 ч · {w(Math.ceil(rigs[r.kind][2] * 0.025))}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
 }

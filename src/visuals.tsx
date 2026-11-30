@@ -143,7 +143,13 @@ export function AnimatedMoney({ value }: { value: number }) {
   }, [value, reduced]);
   return <span ref={ref}>{money(initial.current)}</span>;
 }
-export const Spark = memo(function Spark({ i, step }: { i: number; step: number }) {
+export const Spark = memo(function Spark({
+  i,
+  step,
+}: {
+  i: number;
+  step: number;
+}) {
   const data = Array.from({ length: 36 }, (_, j) => quote(i, step - 35 + j));
   const lo = Math.min(...data),
     hi = Math.max(...data);
@@ -169,23 +175,37 @@ export const Spark = memo(function Spark({ i, step }: { i: number; step: number 
 
 function seriesUnchanged(previous: ChartProps, next: ChartProps) {
   if (
-    previous.kind !== next.kind || previous.i !== next.i ||
-    previous.interval !== next.interval || previous.volume !== next.volume ||
+    previous.kind !== next.kind ||
+    previous.i !== next.i ||
+    previous.interval !== next.interval ||
+    previous.volume !== next.volume ||
     previous.compare !== next.compare
-  ) return false;
+  )
+    return false;
   if (next.kind !== "equity") {
     return Math.floor(previous.g.min / 5) === Math.floor(next.g.min / 5);
   }
   const prior = previous.g.equity.at(-1);
   const current = next.g.equity.at(-1);
-  return previous.g.equity.length === next.g.equity.length &&
-    prior?.t === current?.t && prior?.v === current?.v &&
-    Math.floor(previous.g.min / 5) === Math.floor(next.g.min / 5);
+  return (
+    previous.g.equity.length === next.g.equity.length &&
+    prior?.t === current?.t &&
+    prior?.v === current?.v &&
+    Math.floor(previous.g.min / 5) === Math.floor(next.g.min / 5)
+  );
 }
 
 export const Chart = memo(function Chart(props: ChartProps) {
   return (
-    <Suspense fallback={<div className="graph chart-skeleton" role="status" aria-label="Загрузка графика" />}>
+    <Suspense
+      fallback={
+        <div
+          className="graph chart-skeleton"
+          role="status"
+          aria-label="Загрузка графика"
+        />
+      }
+    >
       <TradingChart {...props} />
     </Suspense>
   );

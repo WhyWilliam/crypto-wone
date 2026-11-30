@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { migrateSave } from "./migration";
 import { advance, fresh, perform, type Action, type Game } from "./engine";
+export let saveIssue = "";
 export const useGame = create<{
   g: Game;
   tick: (m: number) => void;
@@ -12,21 +13,44 @@ export const useGame = create<{
     (set, get) => ({
       g: fresh(),
       act: (a) => {
+        if (saveIssue) throw Error(saveIssue);
         const g = structuredClone(get().g);
         perform(g, a);
         set({ g });
       },
       tick: (m) => {
-        const g = structuredClone(get().g);
+        if (saveIssue) return;
+        const { history, equity, ...data } = get().g;
+        const g = {
+          ...structuredClone(data),
+          history: [...history],
+          equity: [...equity],
+        };
         advance(g, m);
         set({ g });
       },
-      reset: () => set({ g: fresh() }),
+      reset: () => {
+        saveIssue = "";
+        localStorage.removeItem("crypto-wone-backup-v1");
+        set({ g: fresh() });
+      },
     }),
     {
       name: "crypto-wone-demo-v1",
       version: 2,
-      migrate: (saved) => ({g:migrateSave((saved as {g:Game}).g)}),
+      onRehydrateStorage: () => (_state, error) => {
+        saveIssue = error
+          ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
+          : "";
+      },
+      migrate: (saved, version) => {
+        if (version !== 1) throw Error("Неизвестная версия сохранения.");
+        // Preserve the original v1 payload before Zustand writes the upgraded save.
+        const raw = localStorage.getItem("crypto-wone-demo-v1");
+        if (raw && !localStorage.getItem("crypto-wone-backup-v1"))
+          localStorage.setItem("crypto-wone-backup-v1", raw);
+        return { g: migrateSave((saved as { g: Game }).g) };
+      },
       partialize: (s) => ({ g: s.g }),
     },
   ),

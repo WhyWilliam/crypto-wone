@@ -1,18 +1,39 @@
 .chart-skeleton {
   overflow: hidden;
   border-radius: 8px;
-  background: repeating-linear-gradient(to bottom, transparent 0 24%, #202020 24% 24.6%, transparent 24.6% 25%);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 24%,
+    #202020 24% 24.6%,
+    transparent 24.6% 25%
+  );
 }
 .chart-skeleton::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, #bdbdbd10 52%, transparent 80%);
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    #bdbdbd10 52%,
+    transparent 80%
+  );
   animation: wone-chart-loading 1.6s ease-in-out infinite;
 }
-@keyframes wone-chart-loading { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.wone-chart { min-width: 0; }
-.wone-chart .graph:has(+ .wone-chart-legend) { min-height: 195px; }
+@keyframes wone-chart-loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.wone-chart {
+  min-width: 0;
+}
+.wone-chart .graph:has(+ .wone-chart-legend) {
+  min-height: 195px;
+}
 .wone-chart .graph output {
   max-width: calc(100% - 12px);
   border-radius: 5px;
@@ -20,9 +41,39 @@
   border: 1px solid #363636;
   font-variant-numeric: tabular-nums;
 }
-.wone-chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; margin: 7px 0 2px; color: #aaa; font-size: .75rem; }
-.wone-chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.wone-line-key::before { content: ""; display: inline-block; width: 16px; border-top: 2px solid #ddd; }
-.wone-line-key.dashed::before { border-top: 2px dashed #aaa; }
-.wone-volume-key::before { content: ""; display: inline-block; width: 10px; height: 8px; border-inline: 3px solid #777; background: #424242; }
-@media (prefers-reduced-motion: reduce) { .chart-skeleton::after { animation: none; } }
+.wone-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 13px;
+  margin: 7px 0 2px;
+  color: #aaa;
+  font-size: 0.75rem;
+}
+.wone-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wone-line-key::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  border-top: 2px solid #ddd;
+}
+.wone-line-key.dashed::before {
+  border-top: 2px dashed #aaa;
+}
+.wone-volume-key::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  border-inline: 3px solid #777;
+  background: #424242;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-skeleton::after {
+    animation: none;
+  }
+}

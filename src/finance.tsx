@@ -1,9 +1,20 @@
-import { Empire,News,quickOptions,QuickSettings,Equities,portfolioValue } from "./overview";
+import {
+  Empire,
+  News,
+  quickOptions,
+  QuickSettings,
+  Equities,
+  portfolioValue,
+} from "./overview";
 import { roomValue } from "./district";
-import { ItemImage,Field,Filter,Metrics } from "./controls";
+import { ItemImage, Field, Filter, Metrics } from "./controls";
 import { useState } from "react";
 import {
-  Eye,EyeOff,Map,ClipboardList,FlaskConical,
+  Eye,
+  EyeOff,
+  Map,
+  ClipboardList,
+  FlaskConical,
   ArrowDownUp,
   Building2,
   ChartNoAxesCombined,
@@ -35,7 +46,7 @@ export const sectors = [
   { id: "firms", name: "Предприятия", icon: Factory },
   { id: "market", name: "Маркетплейс", icon: Layers3 },
 ];
-export function Home({ g, go,act }: Props) {
+export function Home({ g, go, act }: Props) {
   const [mode, setMode] = useState(0),
     [range, setRange] = useState(0),
     [sheet, setSheet] = useState("");
@@ -66,31 +77,70 @@ export function Home({ g, go,act }: Props) {
         <TokenArt />
         <div className="heroContent">
           <span className="heroLabel">
-            <Wallet size={16} /> Общий капитал <button className="iconbtn" aria-label={g.cashHidden?"Показать баланс":"Скрыть баланс"} onClick={()=>act("privacy")}>{g.cashHidden?<EyeOff size={15}/>:<Eye size={15}/>}</button>
+            <Wallet size={16} /> Общий капитал{" "}
+            <button
+              className="iconbtn"
+              aria-label={g.cashHidden ? "Показать баланс" : "Скрыть баланс"}
+              onClick={() => act("privacy")}
+            >
+              {g.cashHidden ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
           </span>
           <div className="bigmoney">
-            {g.cashHidden?<span className="privacy-mask">••••</span>:<AnimatedMoney value={net}/>} <span>W</span>
+            {g.cashHidden ? (
+              <span className="privacy-mask">••••</span>
+            ) : (
+              <AnimatedMoney value={net} />
+            )}{" "}
+            <span>W</span>
           </div>
           <div className="herodelta">
-            {g.cashHidden?"••••":<Delta n={(net / 100000 - 1) * 100} />}
+            {g.cashHidden ? "••••" : <Delta n={(net / 100000 - 1) * 100} />}
             <small>с начала игры</small>
           </div>
           <div className="herocash">
-            Свободный баланс <b>{g.cashHidden?"••••":money(g.cash, 2)+" W"}</b>
+            Свободный баланс{" "}
+            <b>{g.cashHidden ? "••••" : money(g.cash, 2) + " W"}</b>
           </div>
         </div>
       </section>
-      <div className="hero-panels">{[["Имущество",g.rooms.reduce((n,r)=>n+roomValue(r),0)],["Портфель",portfolioValue(g)],["Чистая прибыль",g.gross-g.expenses]].map(([name,v])=><div key={name}><small>{name}</small><b>{g.cashHidden?"••••":money(Number(v),2)+" W"}</b></div>)}</div>
-      <div className="splitrow"><h2>Быстрые действия</h2><button className="textbtn" onClick={()=>setSheet("quick")}>Настроить</button></div><div className="quick">
-        {g.shortcuts.map(id=>{const name=quickOptions.find(x=>x[0]===id)?.[1]??id;const Icon=sectors.find(s=>s.id===id)?.icon??({regions:Map,orders:ClipboardList,science:FlaskConical}[id]||Globe2);return (
-          <button key={id} onClick={() => go("world/" + id)}>
-            <span className="quickicon">
-              <Icon size={20} />
-            </span>
-            <span>{name}</span>
-            <ChevronRight size={15} />
-          </button>
-        )})}
+      <div className="hero-panels">
+        {[
+          ["Недвижимость", g.rooms.reduce((n, r) => n + roomValue(r), 0)],
+          ["Портфель", portfolioValue(g)],
+          ["Чистая прибыль", g.gross - g.expenses],
+        ].map(([name, v]) => (
+          <div key={name}>
+            <small>{name}</small>
+            <b>{g.cashHidden ? "••••" : money(Number(v), 2) + " W"}</b>
+          </div>
+        ))}
+      </div>
+      <div className="splitrow">
+        <h2>Быстрые действия</h2>
+        <button className="textbtn" onClick={() => setSheet("quick")}>
+          Настроить
+        </button>
+      </div>
+      <div className="quick">
+        {g.shortcuts.map((id) => {
+          const name = quickOptions.find((x) => x[0] === id)?.[1] ?? id;
+          const Icon =
+            sectors.find((s) => s.id === id)?.icon ??
+            ({ regions: Map, orders: ClipboardList, science: FlaskConical }[
+              id
+            ] ||
+              Globe2);
+          return (
+            <button key={id} onClick={() => go("world/" + id)}>
+              <span className="quickicon">
+                <Icon size={20} />
+              </span>
+              <span>{name}</span>
+              <ChevronRight size={15} />
+            </button>
+          );
+        })}
       </div>
       <div className="dashboard">
         <section className="panel chartpanel">
@@ -110,7 +160,7 @@ export function Home({ g, go,act }: Props) {
           </div>
           <div className="chartbar">
             <strong>
-              {mode&&g.cashHidden?"••••":money(mode ? net : idx(step), 2)}{" "}
+              {mode && g.cashHidden ? "••••" : money(mode ? net : idx(step), 2)}{" "}
               <small>{mode ? "W" : "п."}</small>
             </strong>
             <Seg
@@ -119,11 +169,15 @@ export function Home({ g, go,act }: Props) {
               set={setRange}
             />
           </div>
-          {mode&&g.cashHidden?<p>Баланс скрыт</p>:<Chart
-            g={g}
-            kind={mode ? "equity" : "index"}
-            interval={(mode ? [60, 360, 1440] : [1, 3, 12])[range]}
-          />}
+          {mode && g.cashHidden ? (
+            <p>Баланс скрыт</p>
+          ) : (
+            <Chart
+              g={g}
+              kind={mode ? "equity" : "index"}
+              interval={(mode ? [60, 360, 1440] : [1, 3, 12])[range]}
+            />
+          )}
           <button className="charttoggle" onClick={() => setMode(1 - mode)}>
             <ChartNoAxesCombined size={15} />
             {mode ? "Показать индекс рынка" : "Показать мой капитал"}
@@ -175,12 +229,13 @@ export function Home({ g, go,act }: Props) {
           </button>
         </section>
       </div>
-      <Empire g={g} go={go}/>
-      <details className="panel holdings"><summary>Состав активов</summary>
+      <Empire g={g} go={go} />
+      <details className="panel holdings">
+        <summary>Состав активов</summary>
 
         <div className="lineitem">
           <span>Свободный баланс</span>
-          <b>{g.cashHidden?"••••":money(g.cash, 2)+" W"}</b>
+          <b>{g.cashHidden ? "••••" : money(g.cash, 2) + " W"}</b>
         </div>
         {g.holdings.map(
           (q, i) =>
@@ -193,7 +248,9 @@ export function Home({ g, go,act }: Props) {
                 <span>
                   {coins[i][1]} · {money(q, 4)} {coins[i][0]}
                 </span>
-                <b>{g.cashHidden?"••••":money(q * price(g, i), 2)+" W"}</b>
+                <b>
+                  {g.cashHidden ? "••••" : money(q * price(g, i), 2) + " W"}
+                </b>
               </button>
             ),
         )}
@@ -215,32 +272,38 @@ export function Home({ g, go,act }: Props) {
             ),
         )}
       </details>
-      {sheet==="quick"?<QuickSettings g={g} act={act} close={()=>setSheet("")}/>:sheet==="news"?<News g={g} close={()=>setSheet("")}/>:sheet && (
-        <Sheet title={sheet} close={() => setSheet("")}>
-          {sheet === "Источник графика" ? (
-            <Seg
-              items={["Индекс рынка", "Мой капитал"]}
-              value={mode}
-              set={(i) => {
-                setMode(i);
-                setSheet("");
-              }}
-            />
-          ) : (
-            <>
-              <p>
-                Одна реальная секунда соответствует одной игровой минуте.
-                Ускорение меняет темп всего мира.
-              </p>
-              <button
-                className="primary"
-                onClick={() => go("profile/settings")}
-              >
-                Настроить скорость
-              </button>
-            </>
-          )}
-        </Sheet>
+      {sheet === "quick" ? (
+        <QuickSettings g={g} act={act} close={() => setSheet("")} />
+      ) : sheet === "news" ? (
+        <News g={g} close={() => setSheet("")} />
+      ) : (
+        sheet && (
+          <Sheet title={sheet} close={() => setSheet("")}>
+            {sheet === "Источник графика" ? (
+              <Seg
+                items={["Индекс рынка", "Мой капитал"]}
+                value={mode}
+                set={(i) => {
+                  setMode(i);
+                  setSheet("");
+                }}
+              />
+            ) : (
+              <>
+                <p>
+                  Одна реальная секунда соответствует одной игровой минуте.
+                  Ускорение меняет темп всего мира.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => go("profile/settings")}
+                >
+                  Настроить скорость
+                </button>
+              </>
+            )}
+          </Sheet>
+        )
       )}
     </>
   );
@@ -251,7 +314,12 @@ export function Exchange({
   go,
   selected,
 }: { selected?: number } & Props) {
-  const [query,setQuery]=useState(""),[sort,setSort]=useState(0),[line,setLine]=useState(0),[compare,setCompare]=useState(-1),[vol,setVol]=useState(false),[market,setMarket]=useState(0);
+  const [query, setQuery] = useState(""),
+    [sort, setSort] = useState(0),
+    [line, setLine] = useState(0),
+    [compare, setCompare] = useState(-1),
+    [vol, setVol] = useState(false),
+    [market, setMarket] = useState(0);
   const [filter, setFilter] = useState(0),
     [interval, setInterval] = useState(0),
     [side, setSide] = useState(0),
@@ -270,7 +338,17 @@ export function Exchange({
           filter === 0 ||
           (filter === 1 && g.stars.includes(i)) ||
           (filter === 2 && g.holdings[i] > 0),
-      ).filter(j=>coins[j].slice(0,2).join(" ").toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort?(price(g,a)-price(g,b))*(sort===1?1:-1):0);
+      )
+      .filter((j) =>
+        coins[j]
+          .slice(0, 2)
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      )
+      .sort((a, b) =>
+        sort ? (price(g, a) - price(g, b)) * (sort === 1 ? 1 : -1) : 0,
+      );
   return (
     <>
       <div className="pageheading">
@@ -285,83 +363,155 @@ export function Exchange({
           История
         </button>
       </div>
-      <Seg items={["Монеты","Акции компаний"]} value={market} set={setMarket}/>{market?<Equities {...{g,go,act}}/>:<div className="dashboard exchange">
-        <section className="panel">
-          <Heading title="Активы" /><Filter {...{query,setQuery,sort,setSort}}/>
-          <Seg
-            items={["Все", "Избранные", "Портфель"]}
-            value={filter}
-            set={setFilter}
-          />
-          {listed.map((j) => (
-            <div key={j} className={j === i ? "selectedCoin" : ""}>
-              <CoinRow g={g} i={j} go={go} act={act} star />
-              {filter === 2 && (
-                <small className="held">
-                  {money(g.holdings[j], 4)} {coins[j][0]} ·{" "}
-                  {money(g.holdings[j] * price(g, j), 2)} W
-                </small>
-              )}
-            </div>
-          ))}
-          {!listed.length && (
-            <p>
-              {filter === 1
-                ? "Добавьте актив звёздочкой."
-                : "Купленные и добытые монеты появятся здесь."}
-            </p>
-          )}
-        </section>
-        <section className="panel">
-          <div className="sectionhead">
-            <div className="inline">
-              <CoinIcon i={i} />
-              <h2>
-                {coins[i][1]} <small>/ W</small>
-              </h2>
-            </div>
-            <ArrowDownUp size={18} />
-          </div>
-          <div className="chartbar">
-            <strong>{money(p, 2)} W</strong>
+      <Seg
+        items={["Монеты", "Акции компаний"]}
+        value={market}
+        set={setMarket}
+      />
+      {market ? (
+        <Equities {...{ g, go, act }} />
+      ) : (
+        <div className="dashboard exchange">
+          <section className="panel">
+            <Heading title="Активы" />
+            <Filter {...{ query, setQuery, sort, setSort }} />
             <Seg
-              items={["5м", "15м", "1ч"]}
-              value={interval}
-              set={setInterval}
+              items={["Все", "Избранные", "Портфель"]}
+              value={filter}
+              set={setFilter}
             />
-          </div>
-          <Seg items={["Свечи","Линия"]} value={line} set={setLine}/><Chart g={g} i={i} kind={line?"line":"coin"} interval={[1,3,12][interval]} volume={vol} compare={compare===-1||compare===i?undefined:compare}/>
-          <details className="fold"><summary>Параметры графика и позиция</summary><Field title="Сравнение"><select value={compare} onChange={e=>setCompare(+e.target.value)}><option value={-1}>Без сравнения</option>{coins.map((c,j)=>j!==i&&<option key={j} value={j}>{c[1]}</option>)}</select></Field><label className="check"><input type="checkbox" checked={vol} onChange={e=>setVol(e.target.checked)}/>Модельный объём торгов</label><Metrics rows={[[ "Средняя цена учтённых покупок",g.basisUnits[i]>0?money(g.basis[i]/g.basisUnits[i],2)+" W":"Нет новых покупок"],["Ваш оборот с обновления",money(g.volume[i],4)+" "+coins[i][0]],["Доля в портфеле",money(g.holdings[i]*p/(portfolioValue(g)||1)*100,1)+"%"],["Изменение за сутки",money((p/quote(i,Math.floor(g.min/5)-288)-1)*100,2)+"%"]]}/></details>
-          <hr />
-          <Seg items={["Купить", "Продать"]} value={side} set={setSide} />
-          <div className="lineitem">
-            <span>Доступно</span>
-            <b>
-              {side
-                ? money(g.holdings[i], 4) + " " + coins[i][0]
-                : money(g.cash, 2) + " W"}
-            </b>
-          </div>
-          <label>
-            Количество {coins[i][0]}
-            <input
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+            {listed.map((j) => (
+              <div key={j} className={j === i ? "selectedCoin" : ""}>
+                <CoinRow g={g} i={j} go={go} act={act} star />
+                {filter === 2 && (
+                  <small className="held">
+                    {money(g.holdings[j], 4)} {coins[j][0]} ·{" "}
+                    {money(g.holdings[j] * price(g, j), 2)} W
+                  </small>
+                )}
+              </div>
+            ))}
+            {!listed.length && (
+              <p>
+                {filter === 1
+                  ? "Добавьте актив звёздочкой."
+                  : "Купленные и добытые монеты появятся здесь."}
+              </p>
+            )}
+          </section>
+          <section className="panel">
+            <div className="sectionhead">
+              <div className="inline">
+                <CoinIcon i={i} />
+                <h2>
+                  {coins[i][1]} <small>/ W</small>
+                </h2>
+              </div>
+              <ArrowDownUp size={18} />
+            </div>
+            <div className="chartbar">
+              <strong>{money(p, 2)} W</strong>
+              <Seg
+                items={["5м", "15м", "1ч"]}
+                value={interval}
+                set={setInterval}
+              />
+            </div>
+            <Seg items={["Свечи", "Линия"]} value={line} set={setLine} />
+            <Chart
+              g={g}
+              i={i}
+              kind={line ? "line" : "coin"}
+              interval={[1, 3, 12][interval]}
+              volume={vol}
+              compare={compare === -1 || compare === i ? undefined : compare}
             />
-          </label>
-          <div className="lineitem">
-            <span>Сумма сделки</span>
-            <b>{money(Number.isFinite(qty) ? qty * p : 0, 2)} W</b>
-          </div>
-          <button
-            className="primary full"
-            onClick={() => act(side ? "sell" : "buy", i, qty)}
-          >
-            {side ? "Продать" : "Купить"} {coins[i][0]}
-          </button>
-        </section>
-      </div>}
+            <details className="fold">
+              <summary>Параметры графика и позиция</summary>
+              <Field title="Сравнение">
+                <select
+                  value={compare}
+                  onChange={(e) => setCompare(+e.target.value)}
+                >
+                  <option value={-1}>Без сравнения</option>
+                  {coins.map(
+                    (c, j) =>
+                      j !== i && (
+                        <option key={j} value={j}>
+                          {c[1]}
+                        </option>
+                      ),
+                  )}
+                </select>
+              </Field>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={vol}
+                  onChange={(e) => setVol(e.target.checked)}
+                />
+                Модельный объём торгов
+              </label>
+              <Metrics
+                rows={[
+                  [
+                    "Средняя цена учтённых покупок",
+                    g.basisUnits[i] > 0
+                      ? money(g.basis[i] / g.basisUnits[i], 2) + " W"
+                      : "Нет новых покупок",
+                  ],
+                  [
+                    "Ваш оборот с обновления",
+                    money(g.volume[i], 4) + " " + coins[i][0],
+                  ],
+                  [
+                    "Доля в портфеле",
+                    money(
+                      ((g.holdings[i] * p) / (portfolioValue(g) || 1)) * 100,
+                      1,
+                    ) + "%",
+                  ],
+                  [
+                    "Изменение за сутки",
+                    money(
+                      (p / quote(i, Math.floor(g.min / 5) - 288) - 1) * 100,
+                      2,
+                    ) + "%",
+                  ],
+                ]}
+              />
+            </details>
+            <hr />
+            <Seg items={["Купить", "Продать"]} value={side} set={setSide} />
+            <div className="lineitem">
+              <span>Доступно</span>
+              <b>
+                {side
+                  ? money(g.holdings[i], 4) + " " + coins[i][0]
+                  : money(g.cash, 2) + " W"}
+              </b>
+            </div>
+            <label>
+              Количество {coins[i][0]}
+              <input
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </label>
+            <div className="lineitem">
+              <span>Сумма сделки</span>
+              <b>{money(Number.isFinite(qty) ? qty * p : 0, 2)} W</b>
+            </div>
+            <button
+              className="primary full"
+              onClick={() => act(side ? "sell" : "buy", i, qty)}
+            >
+              {side ? "Продать" : "Купить"} {coins[i][0]}
+            </button>
+          </section>
+        </div>
+      )}
       {history && (
         <Sheet title="История операций" close={() => setHistory(false)}>
           <History g={g} />
@@ -383,7 +533,43 @@ export function World({ go }: Pick<Props, "go">) {
         <Globe2 size={14} /> ИГРОВАЯ ЭКОНОМИКА
       </div>
       <h1>Мир</h1>
-      <div className="asset-grid">{[...sectors.map((s,i)=>({id:s.id,name:s.name,art:["farm","business-center","factory","components"][i],description:descriptions[i]})),{id:"regions",name:"Карта регионов",art:"land",description:"Земля, тарифы и транспортная сеть."},{id:"orders",name:"Контракты",art:"warehouse",description:"Заказы, тендеры и история поставок."},{id:"science",name:"Наука и патенты",art:"server",description:"Исследования, технологии и лицензии."}].map(s=><button className="asset-card" key={s.id} onClick={()=>go("world/"+s.id)}><ItemImage name={s.art}/><h2>{s.name}</h2><p>{s.description}</p></button>)}
+      <div className="asset-grid">
+        {[
+          ...sectors.map((s, i) => ({
+            id: s.id,
+            name: s.name,
+            art: ["farm", "business-center", "factory", "components"][i],
+            description: descriptions[i],
+          })),
+          {
+            id: "regions",
+            name: "Карта регионов",
+            art: "land",
+            description: "Земля, тарифы и транспортная сеть.",
+          },
+          {
+            id: "orders",
+            name: "Контракты",
+            art: "warehouse",
+            description: "Заказы, тендеры и история поставок.",
+          },
+          {
+            id: "science",
+            name: "Наука и патенты",
+            art: "server",
+            description: "Исследования, технологии и лицензии.",
+          },
+        ].map((s) => (
+          <button
+            className="asset-card"
+            key={s.id}
+            onClick={() => go("world/" + s.id)}
+          >
+            <ItemImage name={s.art} />
+            <h2>{s.name}</h2>
+            <p>{s.description}</p>
+          </button>
+        ))}
       </div>
     </>
   );
