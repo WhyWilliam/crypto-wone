@@ -312,3 +312,5 @@ header.home-header .topbar {
 .player-metrics > div { border-top: 1px solid #ffffff1c; padding-top: 8px; display: grid; gap: 3px; }
 .player-metrics b { font-size: 1.06rem; }
 .player-card progress { display: block; width: 100%; height: 7px; }
+
+.without-frost { --button-frost: linear-gradient(transparent, transparent); }

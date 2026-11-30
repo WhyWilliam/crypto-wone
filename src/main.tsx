@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  Component,
+  type ReactNode,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   AnimatePresence,
@@ -52,9 +60,30 @@ import "./winter.css";
 import { PlayerAvatar, useTelegramIdentity } from "./identity";
 import { Snowfall } from "./winter";
 const Earn = lazy(() => import("./earn").then((m) => ({ default: m.Earn })));
-const Operations = lazy(() =>
-  import("./operations").then((m) => ({ default: m.Operations })),
-);
+import { Operations } from "./operations";
+
+class PageBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <section className="panel">
+          <h1>Раздел не загрузился</h1>
+          <p>Попробуй снова открыть раздел.</p>
+          <button className="outline" onClick={() => window.location.reload()}>
+            Перезагрузить
+          </button>
+        </section>
+      );
+    return this.props.children;
+  }
+}
 
 const nav = [
   ["home", "Главная", House],
@@ -138,7 +167,13 @@ function App() {
         now - lastAction.current.at < 320
       )
         return false;
-      dispatch({ type, i, q, text, requestId: crypto.randomUUID() } as Action);
+      dispatch({
+        type,
+        i,
+        q,
+        text,
+        requestId: crypto.randomUUID?.() ?? Date.now() + "-" + Math.random(),
+      } as Action);
       lastAction.current = { key, at: now };
       buzz();
       if (type === "notices") setNotice(null);
@@ -159,153 +194,158 @@ function App() {
   const props = { g, act, go };
   return (
     <MotionConfig reducedMotion="user">
-      {g.snow && <Snowfall />}
-      <header className={tab === "home" ? "home-header" : undefined}>
-        <div className="topbar">
-          <button
-            onClick={() => go("home")}
-            className="brand"
-            aria-label="CRYPTO WONE — главная"
-          >
-            <Mark />
-            <span>
-              CRYPTO <b>WONE</b>
-            </span>
-          </button>
-          <div className="headerRight">
-            <span className="demo">
-              <span />
-              Демо-режим
-            </span>
+      <div className={g.frost ? undefined : "without-frost"}>
+        {g.snow && <Snowfall />}
+        <header className={tab === "home" ? "home-header" : undefined}>
+          <div className="topbar">
             <button
-              className="account"
-              aria-label="Открыть профиль"
-              onClick={() => go("profile")}
+              onClick={() => go("home")}
+              className="brand"
+              aria-label="CRYPTO WONE — главная"
             >
-              <PlayerAvatar identity={identity} />
+              <Mark />
+              <span>
+                CRYPTO <b>WONE</b>
+              </span>
             </button>
+            <div className="headerRight">
+              <span className="demo">
+                <span />
+                Демо-режим
+              </span>
+              <button
+                className="account"
+                aria-label="Открыть профиль"
+                onClick={() => go("profile")}
+              >
+                <PlayerAvatar identity={identity} />
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
-      <main>
-        {saveIssue && (
-          <div role="alert" className="panel">
-            {saveIssue}
-          </div>
-        )}
-        {tab !== "home" && (
-          <div className="sessionline">
-            <span>
-              <Activity size={14} /> Экономический симулятор
-            </span>
-            <button onClick={() => go("profile/settings")}>
-              <Clock3 size={13} />
-              {dayTime(g.min)}
-            </button>
-          </div>
-        )}
-        <Suspense
-          fallback={<div className="skeleton" aria-label="Загрузка раздела" />}
-        >
-          <motion.div
-            key={path}
-            initial={reduced ? false : { opacity: 0, y: 7 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
-          >
-            {tab === "home" ? (
-              <Home {...props} />
-            ) : tab === "earn" ? (
-              <Earn {...props} />
-            ) : tab === "exchange" ? (
-              <Exchange
-                {...props}
-                selected={sub !== undefined ? Number(sub) : 0}
-              />
-            ) : tab === "world" ? (
-              sub === "realty" || sub === "firms" ? (
-                <Operations
-                  {...props}
-                  property={sub === "realty"}
-                  objectId={Number(object)}
+        </header>
+        <main>
+          {saveIssue && (
+            <div role="alert" className="panel">
+              {saveIssue}
+            </div>
+          )}
+          {tab !== "home" && (
+            <div className="sessionline">
+              <span>
+                <Activity size={14} /> Экономический симулятор
+              </span>
+              <span>
+                <Clock3 size={13} /> {dayTime(g.min)}
+              </span>
+            </div>
+          )}
+          <PageBoundary key={path}>
+            <Suspense
+              fallback={
+                <div className="skeleton" aria-label="Загрузка раздела" />
+              }
+            >
+              <motion.div
+                key={path}
+                initial={reduced ? false : { opacity: 0, y: 7 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
+              >
+                {tab === "home" ? (
+                  <Home {...props} />
+                ) : tab === "earn" ? (
+                  <Earn {...props} />
+                ) : tab === "exchange" ? (
+                  <Exchange
+                    {...props}
+                    selected={sub !== undefined ? Number(sub) : 0}
+                  />
+                ) : tab === "world" ? (
+                  sub === "realty" || sub === "firms" ? (
+                    <Operations
+                      {...props}
+                      property={sub === "realty"}
+                      objectId={Number(object)}
+                    />
+                  ) : sub === "regions" ? (
+                    <RegionPage {...props} />
+                  ) : sub === "market" ? (
+                    <Market {...props} />
+                  ) : sub === "orders" ? (
+                    <OrderBook {...props} />
+                  ) : sub === "science" ? (
+                    <Science {...props} />
+                  ) : sub === "mining" ? (
+                    <Economy {...props} />
+                  ) : (
+                    <World go={go} />
+                  )
+                ) : tab === "community" ? (
+                  <Community {...props} />
+                ) : (
+                  <Profile {...props} settings={sub === "settings"} />
+                )}
+              </motion.div>
+            </Suspense>
+          </PageBoundary>
+          <footer>
+            <span>CRYPTO WONE · Игровая экономика</span>
+            <a
+              href="https://www.tradingview.com/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lightweight Charts™ by TradingView
+            </a>
+          </footer>
+        </main>
+        <nav aria-label="Основная навигация">
+          {nav.map(([id, name, Icon]) => (
+            <button
+              key={id}
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => go(id)}
+              type="button"
+            >
+              {tab === id && (
+                <motion.span
+                  layoutId="current-tab"
+                  className="navpill"
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 350, damping: 31 }
+                  }
                 />
-              ) : sub === "regions" ? (
-                <RegionPage {...props} />
-              ) : sub === "market" ? (
-                <Market {...props} />
-              ) : sub === "orders" ? (
-                <OrderBook {...props} />
-              ) : sub === "science" ? (
-                <Science {...props} />
-              ) : sub === "mining" ? (
-                <Economy {...props} />
-              ) : (
-                <World go={go} />
-              )
-            ) : tab === "community" ? (
-              <Community {...props} />
-            ) : (
-              <Profile {...props} settings={sub === "settings"} />
-            )}
-          </motion.div>
-        </Suspense>
-        <footer>
-          <span>CRYPTO WONE · Игровая экономика</span>
-          <a
-            href="https://www.tradingview.com/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Lightweight Charts™ by TradingView
-          </a>
-        </footer>
-      </main>
-      <nav aria-label="Основная навигация">
-        {nav.map(([id, name, Icon]) => (
-          <button
-            key={id}
-            aria-current={tab === id ? "page" : undefined}
-            onClick={() => go(id)}
-            type="button"
-          >
-            {tab === id && (
-              <motion.span
-                layoutId="current-tab"
-                className="navpill"
-                transition={
-                  reduced
-                    ? { duration: 0 }
-                    : { type: "spring", stiffness: 350, damping: 31 }
-                }
-              />
-            )}
-            <Icon size={18} />
-            <span>{name}</span>
-          </button>
-        ))}
-      </nav>
-      <AnimatePresence>
-        {notice && (
-          <motion.div
-            key={notice.msg}
-            role="status"
-            className="toast"
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -9 }}
-          >
-            {notice.error ? <CircleAlert size={16} /> : <Check size={16} />}{" "}
-            {notice.msg}
-            <button
-              className="iconbtn"
-              aria-label="Скрыть"
-              onClick={() => setNotice(null)}
-            >
-              <X size={15} />
+              )}
+              <Icon size={18} />
+              <span>{name}</span>
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          ))}
+        </nav>
+        <AnimatePresence>
+          {notice && (
+            <motion.div
+              key={notice.msg}
+              role="status"
+              className="toast"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -9 }}
+            >
+              {notice.error ? <CircleAlert size={16} /> : <Check size={16} />}{" "}
+              {notice.msg}
+              <button
+                className="iconbtn"
+                aria-label="Скрыть"
+                onClick={() => setNotice(null)}
+              >
+                <X size={15} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </MotionConfig>
   );
 }

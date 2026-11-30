@@ -66,13 +66,9 @@ export function Home({ g, go, act }: Props) {
           <h1>{name ? "Привет, " + name : "Добро пожаловать"}</h1>
           <p>Откройте своё дело и развивайте его в игровой экономике.</p>
         </div>
-        <button
-          className="outline winter-clock"
-          aria-label={"Настройки · " + dayTime(g.min)}
-          onClick={() => go("profile/settings")}
-        >
-          <Snowflake size={15} /> <span>{dayTime(g.min)}</span>{" "}
-        </button>
+        <span className="outline winter-clock">
+          <Snowflake size={15} /> {dayTime(g.min)}
+        </span>
       </div>
       <div className="capital-row">
         <div className="winter-wallet">
@@ -256,29 +252,14 @@ export function Home({ g, go, act }: Props) {
       ) : (
         sheet && (
           <Sheet title={sheet} close={() => setSheet("")}>
-            {sheet === "Источник графика" ? (
-              <Seg
-                items={["Индекс рынка", "Мой капитал"]}
-                value={mode}
-                set={(i) => {
-                  setMode(i);
-                  setSheet("");
-                }}
-              />
-            ) : (
-              <>
-                <p>
-                  Одна реальная секунда соответствует одной игровой минуте.
-                  Ускорение меняет темп всего мира.
-                </p>
-                <button
-                  className="primary"
-                  onClick={() => go("profile/settings")}
-                >
-                  Настроить скорость
-                </button>
-              </>
-            )}
+            <Seg
+              items={["Индекс рынка", "Мой капитал"]}
+              value={mode}
+              set={(i) => {
+                setMode(i);
+                setSheet("");
+              }}
+            />
           </Sheet>
         )
       )}

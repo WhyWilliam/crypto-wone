@@ -11,6 +11,11 @@ import {
   type Game,
 } from "./engine";
 export let saveIssue = "";
+function cloneSave<T>(value: T): T {
+  return typeof structuredClone === "function"
+    ? structuredClone(value)
+    : (JSON.parse(JSON.stringify(value)) as T);
+}
 export const useGame = create<{
   g: Game;
   tick: (m: number) => void;
@@ -22,7 +27,7 @@ export const useGame = create<{
       g: fresh(),
       act: (a) => {
         if (saveIssue) throw Error(saveIssue);
-        const g = structuredClone(get().g);
+        const g = cloneSave(get().g);
         settleModule(g);
         perform(g, a);
         set({ g });
@@ -31,7 +36,7 @@ export const useGame = create<{
         if (saveIssue) return;
         const { history, equity, ...data } = get().g;
         const g = {
-          ...structuredClone(data),
+          ...cloneSave(data),
           history: [...history],
           equity: [...equity],
         };
@@ -47,7 +52,7 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 6,
+      version: 7,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
@@ -56,7 +61,7 @@ export const useGame = create<{
       migrate: (saved, version) => {
         const normalize = (game: Game): { g: Game } => ({
           g: {
-            ...game,
+            ...addMarket(game).g,
             initialCapital:
               game.history.find((entry) => entry.label === "Стартовый капитал")
                 ?.value ?? 100000,
@@ -64,6 +69,10 @@ export const useGame = create<{
             firms: game.firms.map((firm) => ({ ...firm, autoSell: false })),
           },
         });
+        const addMarket = (game: Game) => ({
+          g: { ...game, frost: true, customCoins: [], dividends: 0 },
+        });
+        if (version === 6) return addMarket((saved as { g: Game }).g);
         if (version === 5) return normalize((saved as { g: Game }).g);
         if (version === 4)
           return normalize({ ...(saved as { g: Game }).g, snow: true });

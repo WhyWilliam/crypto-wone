@@ -463,6 +463,18 @@ export function Profile({
               {g.notices ? "Включены" : "Выключены"}
             </button>
           </div>
+          <div className="lineitem">
+            <span>Иней на кнопках</span>
+            <button
+              className="outline"
+              role="switch"
+              aria-label="Иней на кнопках"
+              aria-checked={g.frost}
+              onClick={() => act("frost")}
+            >
+              {g.frost ? "Включён" : "Выключен"}
+            </button>
+          </div>
           <p>
             Одна реальная секунда равна одной игровой минуте, пока игра открыта.
           </p>

@@ -1,4 +1,4 @@
-import { firmReserve, industrialPermits } from "./catalog";
+import { firmReserve, industrialPermits, firmMaxLevel } from "./catalog";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -73,7 +73,15 @@ export function Operations({
           k: f.kind,
           name: f.name,
           v: f.funds,
-          sub: idle(g, f) + " · " + regions[f.region].name,
+          sub:
+            "Ур. " +
+            f.level +
+            " / " +
+            firmMaxLevel +
+            " · " +
+            idle(g, f) +
+            " · " +
+            regions[f.region].name,
         }))
     : catalog.map((d, k) => ({
         id: k,
@@ -140,6 +148,27 @@ export function Operations({
         value={owned}
         set={setOwned}
       />
+      {owned === 1 && (
+        <div className="actions" style={{ margin: "10px 0" }}>
+          {property ? (
+            <button className="outline" onClick={() => act("repairAllRooms")}>
+              Починить все здания
+            </button>
+          ) : (
+            <>
+              <button
+                className="outline"
+                onClick={() => act("sellAllProduction")}
+              >
+                Продать продукцию всех компаний
+              </button>
+              <button className="outline" onClick={() => act("withdrawAll")}>
+                Забрать из всех касс
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <Filter {...{ query, setQuery, sort, setSort }} />
       <div className="asset-grid">
         {shown.map((x) => (
@@ -181,7 +210,7 @@ export function Operations({
                       "Помещение",
                       firms[offer][2] < 0
                         ? "Свой участок"
-                        : realty.at(firms[offer][2])![0],
+                        : realty[Number(firms[offer][2])][0],
                     ],
                   ]
             }
@@ -650,7 +679,7 @@ function CompanyDetail({ g, act, go, f }: Props & { f: Firm }) {
             </button>
             <button
               className="outline"
-              disabled={f.level >= 5}
+              disabled={f.level >= firmMaxLevel}
               onClick={() => act("upgradeFirm", f.id)}
             >
               Улучшить · {w(firms[f.kind][1] * 0.3 * f.level)}

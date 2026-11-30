@@ -1,3 +1,4 @@
+import { maximumBuy } from "./localMarket.ts";
 import {
   firms,
   people,
@@ -249,7 +250,7 @@ export function district() {
 }
 export function periodFlow(g: Game) {
   const t = Math.floor(g.min / 60) * 60;
-  let flow = g.flows.at(-1);
+  let flow = g.flows[g.flows.length - 1];
   if (!flow || flow.t !== t) {
     flow = {
       t,
@@ -358,7 +359,9 @@ export function firmRequirements(g: Game, kind: number) {
   if (!g.firms.some((firm) => firm.level >= permit.level))
     unmet.push("действующая компания уровня " + permit.level);
   if (!firmSite(g, kind))
-    unmet.push("свой объект «" + realty.at(firms[kind][2])![0] + "» в регионе");
+    unmet.push(
+      "свой объект «" + realty[Number(firms[kind][2])][0] + "» в регионе",
+    );
   return unmet;
 }
 
@@ -488,6 +491,24 @@ export function closePeriod(g: Game, old: number) {
       r.tenant = false;
       r.npc = -1;
     }
+  if (Math.floor(g.min / 1440) > Math.floor(old / 1440)) {
+    const entitlement = g.shares.reduce((sum, units, k) => {
+      const output = g.firms
+        .filter((company) => company.kind === k)
+        .reduce((total, company) => total + company.produced, 0);
+      return sum + units * sharePrice(g, k) * (output > 0 ? 0.008 : 0.003);
+    }, 0);
+    const credit = Math.floor(Math.min(entitlement, g.budgets[3] * 0.12));
+    if (credit > 0) {
+      g.budgets[3] -= credit;
+      g.cash += credit;
+      g.dividends += credit;
+      g.history = [
+        { t: g.min, label: "Дивиденды по акциям", value: credit },
+        ...g.history,
+      ].slice(0, 150);
+    }
+  }
   if (Math.floor(g.min / 60) !== Math.floor(old / 60)) {
     for (const f of g.firms) {
       if (f.autoSell) {
@@ -951,19 +972,70 @@ export function special(
       note(g, i, "Оплата смены · 85 W");
       return ["Работа по найму · " + people[i].name, 85];
     }
+    case "liquidateShares": {
+      const value = g.shares.reduce(
+        (cash, units, k) => cash + units * sharePrice(g, k),
+        0,
+      );
+      insist(value > 0, "В портфеле нет акций.");
+      g.shares.fill(0);
+      g.cash += value;
+      return ["Продажа всех акций", value];
+    }
+    case "withdrawAll": {
+      const value = g.firms.reduce((cash, company) => cash + company.funds, 0);
+      insist(value > 0, "Кассы предприятий пусты.");
+      for (const company of g.firms) company.funds = 0;
+      g.cash += value;
+      return ["Снятие из всех касс", value];
+    }
+    case "sellAllProduction": {
+      const revenue = g.firms.reduce(
+        (total, company) => total + sellFirmStock(g, company),
+        0,
+      );
+      insist(
+        revenue > 0,
+        "Нет продукции или у покупателя закончились средства.",
+      );
+      return ["Продажа продукции предприятий", revenue];
+    }
+    case "repairAllRooms": {
+      const targets = g.rooms.filter((room) => room.condition < 99.99);
+      insist(targets.length > 0, "Все здания в хорошем состоянии.");
+      const cost = targets.reduce(
+        (sum, room) =>
+          sum +
+          Math.ceil(
+            ((100 - room.condition) * roomPrice(room.region, room.kind)) / 600,
+          ),
+        0,
+      );
+      spend(g, cost);
+      for (const room of targets) {
+        room.condition = 100;
+        roomLog(g, room, "Капитальный ремонт");
+      }
+      return ["Ремонт всех зданий", -cost];
+    }
     case "sharesBuy":
     case "sharesSell": {
+      insist(firms[i], "Эмитент не найден.");
+      const price = sharePrice(g, i);
+      const buy = type === "sharesBuy";
+      const units =
+        text === "all" ? (buy ? maximumBuy(g.cash, price) : g.shares[i]) : q;
       insist(
-        firms[i] && valid(q) && Number.isInteger(q),
+        valid(units) && Number.isInteger(units),
         "Введите целое количество акций.",
       );
-      const sum = sharePrice(g, i) * q;
-      if (type === "sharesBuy") {
+      const sum = price * units;
+      if (buy) {
         spend(g, sum);
-        g.shares[i] += q;
+        g.shares[i] += units;
       } else {
-        insist(g.shares[i] >= q, "Недостаточно акций.");
-        g.shares[i] -= q;
+        insist(g.shares[i] >= units, "Недостаточно акций.");
+        g.shares[i] -= units;
         g.cash += sum;
       }
       return ["Акции · " + firms[i][0], type === "sharesBuy" ? -sum : sum];

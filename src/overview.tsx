@@ -1,3 +1,5 @@
+import { CustomCoins } from "./customCoins";
+import { customCoinPrice, maximumBuy } from "./localMarket";
 import { useState } from "react";
 import { dayTime, events, firms, money } from "./catalog";
 import { capital, hourly, price, type Game } from "./engine";
@@ -51,7 +53,11 @@ export function QuickSettings({
 }
 export const portfolioValue = (g: Game) =>
   g.holdings.reduce((n, q, i) => n + q * price(g, i), 0) +
-  g.shares.reduce((n, q, i) => n + q * sharePrice(g, i), 0);
+  g.shares.reduce((n, q, i) => n + q * sharePrice(g, i), 0) +
+  g.customCoins.reduce(
+    (sum, coin) => sum + coin.holding * customCoinPrice(coin, g.min),
+    0,
+  );
 export function Empire({ g, go }: Pick<Props, "g" | "go">) {
   const total = capital(g),
     port = portfolioValue(g),
@@ -188,55 +194,87 @@ export function News({ g, close }: { g: Game; close: () => void }) {
 export function Equities({ g, act }: Props) {
   const [k, setK] = useState(0),
     [q, setQ] = useState("1");
+  const price = sharePrice(g, k);
   return (
-    <div className="panel fold">
-      <h2>Акции игровых предприятий</h2>
-      <p>
-        На цену влияют выпуск компаний выбранной отрасли, промышленный спрос и
-        фаза игрового цикла.
-      </p>
-      <Field title="Эмитент">
-        <select value={k} onChange={(e) => setK(+e.target.value)}>
-          {firms.map((f, i) => (
-            <option key={i} value={i}>
-              {f[0]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Metrics
-        rows={[
-          ["Цена акции", money(sharePrice(g, k), 2) + " W"],
-          ["В портфеле", g.shares[k] + " шт."],
-          [
-            "Выпуск отрасли",
-            money(
-              g.firms
-                .filter((f) => f.kind === k)
-                .reduce((n, f) => n + f.produced, 0),
-              2,
-            ) + " ед.",
-          ],
-          ["Стоимость пакета", money(g.shares[k] * sharePrice(g, k), 2) + " W"],
-        ]}
-      />
-      <Field title="Количество акций">
-        <input
-          value={q}
-          type="number"
-          min="1"
-          step="1"
-          onChange={(e) => setQ(e.target.value)}
+    <>
+      <div className="panel fold">
+        <h2>Акции игровых предприятий</h2>
+        <p>
+          На цену влияют выпуск компаний выбранной отрасли, промышленный спрос и
+          фаза игрового цикла. Дивиденды начисляются раз в игровые сутки из
+          бюджета Марка.
+        </p>
+        <Field title="Эмитент">
+          <select value={k} onChange={(e) => setK(+e.target.value)}>
+            {firms.map((f, i) => (
+              <option key={i} value={i}>
+                {f[0]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Metrics
+          rows={[
+            ["Цена акции", money(sharePrice(g, k), 2) + " W"],
+            ["В портфеле", g.shares[k] + " шт."],
+            ["Получено дивидендов", money(g.dividends) + " W"],
+            [
+              "Выпуск отрасли",
+              money(
+                g.firms
+                  .filter((f) => f.kind === k)
+                  .reduce((n, f) => n + f.produced, 0),
+                2,
+              ) + " ед.",
+            ],
+            [
+              "Стоимость пакета",
+              money(g.shares[k] * sharePrice(g, k), 2) + " W",
+            ],
+          ]}
         />
-      </Field>
-      <div className="actions">
-        <button className="primary" onClick={() => act("sharesBuy", k, +q)}>
-          Купить акции
-        </button>
-        <button className="outline" onClick={() => act("sharesSell", k, +q)}>
-          Продать акции
-        </button>
+        <Field title="Количество акций">
+          <input
+            value={q}
+            type="number"
+            min="1"
+            step="1"
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </Field>
+        <div className="actions">
+          <button className="primary" onClick={() => act("sharesBuy", k, +q)}>
+            Купить акции
+          </button>
+          <button className="outline" onClick={() => act("sharesSell", k, +q)}>
+            Продать акции
+          </button>
+        </div>
+        <div className="actions" style={{ marginTop: 8 }}>
+          <button
+            className="outline"
+            disabled={maximumBuy(g.cash, price) < 1}
+            onClick={() => act("sharesBuy", k, 1, "all")}
+          >
+            Купить на весь баланс
+          </button>
+          <button
+            className="outline"
+            disabled={!g.shares[k]}
+            onClick={() => act("sharesSell", k, 1, "all")}
+          >
+            Продать все акции эмитента
+          </button>
+          <button
+            className="outline"
+            disabled={!g.shares.some(Boolean)}
+            onClick={() => act("liquidateShares")}
+          >
+            Продать весь портфель акций
+          </button>
+        </div>
       </div>
-    </div>
+      <CustomCoins g={g} act={act} />
+    </>
   );
 }

@@ -39,7 +39,7 @@ function loadAppearance(): Appearance {
   }
 }
 
-async function preparePhoto(file: File) {
+export async function preparePhoto(file: File, maxSide = 1000) {
   if (
     !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)
   )
@@ -53,7 +53,7 @@ async function preparePhoto(file: File) {
     await img.decode();
     const scale = Math.min(
       1,
-      1000 / Math.max(img.naturalWidth, img.naturalHeight),
+      maxSide / Math.max(img.naturalWidth, img.naturalHeight),
     );
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));

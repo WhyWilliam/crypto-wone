@@ -76,6 +76,11 @@ export function Economy({ g, act, go }: Props) {
         </>
       ) : tab === 1 ? (
         <>
+          <div className="actions" style={{ margin: "10px 0" }}>
+            <button className="outline" onClick={() => act("repairAll")}>
+              Починить всё оборудование
+            </button>
+          </div>
           <section className="panel fold">
             <div className="splitrow">
               <h2>Сводка ферм</h2>

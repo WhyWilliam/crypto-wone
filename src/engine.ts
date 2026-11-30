@@ -1,4 +1,11 @@
 import {
+  customCoinPrice,
+  listingFee,
+  customCoinLimit,
+  maximumBuy,
+  type CustomCoin,
+} from "./localMarket.ts";
+import {
   freshTap,
   tapCost,
   settleTap,
@@ -16,6 +23,7 @@ import {
   people,
   startingCash,
   firmReserve,
+  firmMaxLevel,
 } from "./catalog.ts";
 import {
   district,
@@ -56,6 +64,8 @@ export type Rig = {
   cool: number;
   rentalUntil: number;
 };
+export const rigRepairCost = (rig: Rig) =>
+  Math.ceil((rigs[rig.kind][2] * rig.wear) / 250);
 export type Log = { t: number; label: string; value: number };
 export type Game = ReturnType<typeof fresh>;
 const limit = 1440;
@@ -77,6 +87,9 @@ export function fresh() {
     tap: freshTap(),
     notices: true,
     snow: true,
+    frost: true,
+    customCoins: [] as CustomCoin[],
+    dividends: 0,
     cash: startingCash,
     initialCapital: startingCash,
     min: 0,
@@ -153,6 +166,10 @@ export function performance(g: Game, r: Rig) {
 export function capital(g: Game) {
   return (
     g.cash +
+    g.customCoins.reduce(
+      (sum, coin) => sum + coin.holding * customCoinPrice(coin, g.min),
+      0,
+    ) +
     g.treasury +
     g.auctions
       .filter((a) => a.status === "pending")
@@ -200,7 +217,8 @@ function record(g: Game, label: string, value: number) {
 }
 function snapshot(g: Game) {
   const point = { t: g.min, v: capital(g) };
-  if (g.equity.at(-1)?.t === g.min) g.equity[g.equity.length - 1] = point;
+  if (g.equity[g.equity.length - 1]?.t === g.min)
+    g.equity[g.equity.length - 1] = point;
   else g.equity.push(point);
   g.equity = g.equity.slice(-limit);
 }
@@ -315,6 +333,93 @@ export function perform(
         label = "Заработок нажатием";
         break;
       }
+      case "frost":
+        g.frost = !g.frost;
+        return;
+      case "newCoin": {
+        const { name, symbol, avatar } = JSON.parse(text) as Record<
+          string,
+          unknown
+        >;
+        need(
+          typeof name === "string" &&
+            name.trim().length >= 2 &&
+            name.trim().length <= 24,
+          "Название должно быть от 2 до 24 символов.",
+        );
+        need(
+          typeof symbol === "string" && /^[A-Z0-9]{2,6}$/.test(symbol),
+          "Тикер: 2–6 латинских букв или цифр.",
+        );
+        need(
+          typeof avatar === "string" &&
+            avatar.length <= 35000 &&
+            (avatar === "" ||
+              /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)),
+          "Некорректная аватарка монеты.",
+        );
+        need(
+          g.customCoins.length < customCoinLimit,
+          "Можно выпустить до трёх монет.",
+        );
+        need(
+          !coins.some(([ticker]) => ticker === symbol) &&
+            !g.customCoins.some((coin) => coin.symbol === symbol),
+          "Этот тикер уже занят.",
+        );
+        v = -listingFee;
+        pay(-v);
+        g.customCoins.push({
+          name: (name as string).trim(),
+          symbol: symbol as string,
+          avatar: avatar as string,
+          listedAt: g.min,
+          holding: 0,
+        });
+        label = "Листинг · " + symbol;
+        break;
+      }
+      case "customBuy":
+      case "customSell": {
+        const coin = g.customCoins[i];
+        need(coin, "Монета не найдена.");
+        const buy = type === "customBuy";
+        const unitPrice = customCoinPrice(coin, g.min);
+        const units =
+          text === "all"
+            ? buy
+              ? maximumBuy(g.cash, unitPrice, 10000)
+              : coin.holding
+            : q;
+        need(
+          Number.isFinite(units) && units > 0 && units <= 1e9,
+          "Введите положительное количество.",
+        );
+        v = units * unitPrice;
+        if (buy) {
+          pay(v);
+          coin.holding += units;
+          v = -v;
+        } else {
+          need(coin.holding >= units, "Недостаточно монет.");
+          coin.holding -= units;
+          g.cash += v;
+        }
+        g.trades++;
+        label = (buy ? "Покупка · " : "Продажа · ") + coin.symbol;
+        break;
+      }
+      case "repairAll": {
+        const targets = g.rigs.filter(
+          (machine) => machine.wear > 0.01 && machine.rentalUntil <= g.min,
+        );
+        need(targets.length, "Ремонт оборудования пока не нужен.");
+        v = -targets.reduce((sum, machine) => sum + rigRepairCost(machine), 0);
+        pay(-v);
+        for (const machine of targets) machine.wear = 0;
+        label = "Ремонт оборудования · " + targets.length;
+        break;
+      }
       case "snow":
         g.snow = !g.snow;
         return;
@@ -411,7 +516,7 @@ export function perform(
         const r = rig();
         if (type === "repair") {
           need(r.wear > 0.01, "Ремонт пока не требуется.");
-          v = -Math.ceil((rigs[r.kind][2] * r.wear) / 250);
+          v = -rigRepairCost(r);
           pay(-v);
           r.wear = 0;
           label = "Ремонт";
@@ -445,7 +550,7 @@ export function perform(
         v = -roomPrice(g.region, i, event(g) === 7);
         pay(-v);
         g.rooms.push(building(g.serial++, i, g.region));
-        roomLog(g, g.rooms.at(-1)!, "Приобретение объекта");
+        roomLog(g, g.rooms[g.rooms.length - 1], "Приобретение объекта");
         label = "Покупка · " + realty[i][0];
         break;
       case "rent": {
@@ -511,7 +616,7 @@ export function perform(
       }
       case "upgradeFirm": {
         const f = firm();
-        need(f.level < 5, "Максимальный уровень.");
+        need(f.level < firmMaxLevel, "Максимальный уровень.");
         v = -firms[f.kind][1] * 0.3 * f.level;
         pay(-v);
         f.level++;
