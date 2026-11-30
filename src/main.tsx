@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
@@ -21,6 +21,9 @@ import { Community, Profile } from "./social";
 import { buzz, telegram, useGame } from "./state";
 import { Mark } from "./visuals";
 import "./style.css";
+import "./expansion.css";
+const Operations=lazy(()=>import("./operations").then(m=>({default:m.Operations})));
+
 const nav = [
   ["home", "Главная", House],
   ["exchange", "Биржа", ArrowRightLeft],
@@ -35,7 +38,8 @@ function App() {
     [notice, setNotice] = useState<{ msg: string; error: boolean } | null>(
       null,
     );
-  const [root, sub] = path.split("/"),
+  const lastAction=useRef({key:"",at:0});
+  const [root, sub, object] = path.split("/"),
     tab = nav.some((a) => a[0] === root) ? root : "home";
   useEffect(() => {
     const change = () => {
@@ -70,9 +74,12 @@ function App() {
   }
   function act(type: string, i = 0, q = 1, text = "") {
     try {
-      dispatch({ type, i, q, text } as Action);
+      const key=JSON.stringify([type,i,q,text]),now=performance.now();
+      if(lastAction.current.key===key&&now-lastAction.current.at<320)return false;
+      dispatch({type,i,q,text,requestId:crypto.randomUUID()} as Action);
+      lastAction.current={key,at:now};
       buzz();
-      if (!["star", "speed", "haptic", "group", "friend"].includes(type))
+      if (!["star", "speed", "haptic", "group", "friend","region","privacy","quick","marketStar"].includes(type))
         setNotice({
           msg: "Готово · " + useGame.getState().g.history[0].label,
           error: false,
@@ -125,7 +132,7 @@ function App() {
             {dayTime(g.min)} <b>×{g.speed}</b>
           </button>
         </div>
-        <motion.div
+        <Suspense fallback={<div className="skeleton" aria-label="Загрузка раздела"/>}><motion.div
           key={path}
           initial={{ opacity: 0.3, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
@@ -139,7 +146,7 @@ function App() {
               selected={sub !== undefined ? Number(sub) : 0}
             />
           ) : tab === "world" ? (
-            sectors.some((s) => s.id === sub) ? (
+            sub==="realty"||sub==="firms"?<Operations {...props} property={sub==="realty"} objectId={Number(object)}/>:sectors.some((s) => s.id === sub) ? (
               <Economy {...props} id={sub} />
             ) : (
               <World go={go} />
@@ -149,7 +156,7 @@ function App() {
           ) : (
             <Profile {...props} settings={sub === "settings"} />
           )}
-        </motion.div>
+        </motion.div></Suspense>
         <footer>
           <span>CRYPTO WONE · Игровая экономика</span>
           <a

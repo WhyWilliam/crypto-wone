@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { motion, useDragControls } from "motion/react";
 import {
   Aperture,
   Atom,
@@ -154,6 +154,7 @@ export function Sheet({
   close: () => void;
   children: ReactNode;
 }) {
+  const controls=useDragControls();
   const ref = useRef<HTMLDialogElement>(null),
     id = useId(),
     [error, setError] = useState("");
@@ -186,11 +187,14 @@ export function Sheet({
     >
       <motion.div
         className="sheet"
+        drag="y" dragControls={controls} dragListener={false}
+        dragConstraints={{top:0,bottom:0}} dragElastic={{top:0,bottom:.55}}
+        onDragEnd={(_,info)=>{if(info.offset.y>65||info.velocity.y>480)close()}}
         initial={{ y: 35, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", damping: 29, stiffness: 320 }}
       >
-        <div className="handle" />
+        <div className="dragstrip" aria-hidden="true" onPointerDown={e=>controls.start(e)}><div className="handle"/></div>
         <div className="sectionhead">
           <h2 id={id}>{title}</h2>
           <button className="iconbtn" aria-label="Закрыть" onClick={close}>
