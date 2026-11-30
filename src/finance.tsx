@@ -25,15 +25,15 @@ import {
   Layers3,
   Newspaper,
   SlidersHorizontal,
-  Wallet,
+  Zap,
+  Nfc,
 } from "lucide-react";
 import { coins, dayTime, events, money } from "./catalog";
 import { capital, eventId, hourly, price, quote } from "./engine";
-import { AnimatedMoney, Chart, TokenArt } from "./visuals";
+import { AnimatedMoney, Chart, Mark } from "./visuals";
 import {
   CoinIcon,
   CoinRow,
-  Delta,
   Heading,
   History,
   Seg,
@@ -73,37 +73,40 @@ export function Home({ g, go, act }: Props) {
           <SlidersHorizontal size={16} /> Режим симуляции
         </button>
       </div>
-      <section className="hero">
-        <TokenArt />
-        <div className="heroContent">
-          <span className="heroLabel">
-            <Wallet size={16} /> Общий капитал{" "}
+      <div className="capital-row">
+        <section className="capital-card" aria-label="Карточка капитала">
+          <div className="capital-card-brand">
+            <Mark size={24} />
+            <span>
+              CRYPTO <b>WONE</b>
+            </span>
+          </div>
+          <Nfc className="capital-card-nfc" size={25} aria-hidden="true" />
+          <span className="capital-card-chip" aria-hidden="true" />
+          <div className="capital-card-bottom">
+            <div>
+              <div className="capital-card-label">Общий капитал</div>
+              <div className="capital-card-amount">
+                {g.cashHidden ? "••••" : <AnimatedMoney value={net} />}{" "}
+                <small>W</small>
+              </div>
+            </div>
             <button
               className="iconbtn"
+              type="button"
               aria-label={g.cashHidden ? "Показать баланс" : "Скрыть баланс"}
               onClick={() => act("privacy")}
             >
-              {g.cashHidden ? <EyeOff size={15} /> : <Eye size={15} />}
+              {g.cashHidden ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
-          </span>
-          <div className="bigmoney">
-            {g.cashHidden ? (
-              <span className="privacy-mask">••••</span>
-            ) : (
-              <AnimatedMoney value={net} />
-            )}{" "}
-            <span>W</span>
           </div>
-          <div className="herodelta">
-            {g.cashHidden ? "••••" : <Delta n={(net / 100000 - 1) * 100} />}
-            <small>с начала игры</small>
-          </div>
-          <div className="herocash">
-            Свободный баланс{" "}
-            <b>{g.cashHidden ? "••••" : money(g.cash, 2) + " W"}</b>
-          </div>
-        </div>
-      </section>
+        </section>
+        <button className="earn-shortcut" onClick={() => go("earn")}>
+          <Zap size={20} />
+          <span>Заработать W</span>
+          <ChevronRight size={17} />
+        </button>
+      </div>
       <div className="hero-panels">
         {[
           ["Недвижимость", g.rooms.reduce((n, r) => n + roomValue(r), 0)],

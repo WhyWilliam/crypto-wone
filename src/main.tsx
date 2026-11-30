@@ -12,6 +12,7 @@ import {
   UserRound,
   UsersRound,
   X,
+  Zap,
 } from "lucide-react";
 import { events, dayTime } from "./catalog";
 import { type Action } from "./engine";
@@ -41,12 +42,15 @@ import { buzz, telegram, useGame, saveIssue } from "./state";
 import { Mark } from "./visuals";
 import "./style.css";
 import "./expansion.css";
+import "./earn.css";
+const Earn = lazy(() => import("./earn").then((m) => ({ default: m.Earn })));
 const Operations = lazy(() =>
   import("./operations").then((m) => ({ default: m.Operations })),
 );
 
 const nav = [
   ["home", "Главная", House],
+  ["earn", "Заработок", Zap],
   ["exchange", "Биржа", ArrowRightLeft],
   ["world", "Мир", Globe2],
   ["community", "Сообщество", UsersRound],
@@ -114,13 +118,18 @@ function App() {
     try {
       const key = JSON.stringify([type, i, q, text]),
         now = performance.now();
-      if (lastAction.current.key === key && now - lastAction.current.at < 320)
+      if (
+        type !== "tap" &&
+        lastAction.current.key === key &&
+        now - lastAction.current.at < 320
+      )
         return false;
       dispatch({ type, i, q, text, requestId: crypto.randomUUID() } as Action);
       lastAction.current = { key, at: now };
       buzz();
       if (
         ![
+          "tap",
           "star",
           "speed",
           "haptic",
@@ -200,6 +209,8 @@ function App() {
           >
             {tab === "home" ? (
               <Home {...props} />
+            ) : tab === "earn" ? (
+              <Earn {...props} />
             ) : tab === "exchange" ? (
               <Exchange
                 {...props}

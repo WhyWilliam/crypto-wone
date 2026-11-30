@@ -26,7 +26,7 @@ export const useGame = create<{
           history: [...history],
           equity: [...equity],
         };
-        advance(g, m);
+        advance(g, m, 1);
         set({ g });
       },
       reset: () => {
@@ -37,13 +37,15 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 2,
+      version: 3,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
           : "";
       },
       migrate: (saved, version) => {
+        if (version === 2)
+          return { g: { ...fresh(), ...(saved as { g: Game }).g } };
         if (version !== 1) throw Error("Неизвестная версия сохранения.");
         // Preserve the original v1 payload before Zustand writes the upgraded save.
         const raw = localStorage.getItem("crypto-wone-demo-v1");

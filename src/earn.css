@@ -1,0 +1,236 @@
+.capital-row {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.capital-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  aspect-ratio: 1.72;
+  padding: clamp(17px, 4vw, 26px);
+  border: 1px solid #575757;
+  border-radius: 20px;
+  background: linear-gradient(132deg, #303030, #141414 47%, #080808 78%);
+  box-shadow:
+    inset 0 1px #ffffff34,
+    inset 0 -1px #ffffff0b;
+}
+.capital-card::before,
+.capital-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 88%;
+  aspect-ratio: 1;
+  right: -43%;
+  top: -52%;
+  border: 1px solid #ffffff18;
+  transform: rotate(-32deg);
+  border-radius: 32%;
+}
+.capital-card::after {
+  right: -32%;
+  top: -55%;
+  border-color: #ffffff0b;
+  box-shadow:
+    0 0 0 16px #ffffff06,
+    0 0 0 34px #ffffff04;
+}
+.capital-card-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.93rem;
+  letter-spacing: -0.04em;
+}
+.capital-card-nfc {
+  position: absolute;
+  right: clamp(17px, 4vw, 26px);
+  top: clamp(17px, 4vw, 26px);
+  color: #a9a9a9;
+}
+.capital-card-chip {
+  align-self: center;
+  width: 36px;
+  height: 25px;
+  border-radius: 6px;
+  border: 1px solid #ffffff52;
+  background: linear-gradient(150deg, #b5b5b5, #616161);
+  position: relative;
+}
+.capital-card-chip::after {
+  content: "";
+  position: absolute;
+  inset: 4px 8px;
+  border: 1px solid #393939;
+  border-radius: 4px;
+}
+.capital-card-bottom {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 5px;
+}
+.capital-card-bottom > div {
+  min-width: 0;
+}
+.capital-card-label {
+  font-size: 0.72rem;
+  color: #b8b8b8;
+}
+.capital-card-amount {
+  font-size: clamp(1.75rem, 7.8vw, 3.3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.capital-card-amount small {
+  font-size: 0.55em;
+  color: #b8b8b8;
+}
+.capital-card .iconbtn {
+  width: 38px;
+  height: 38px;
+  background: #ffffff12;
+  border: 1px solid #ffffff25;
+  color: #eee;
+}
+.earn-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid #343434;
+  border-radius: 14px;
+  background: #111;
+  padding: 10px 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.earn-shortcut svg:last-child {
+  margin-left: auto;
+  color: #999;
+}
+.earn-page {
+  max-width: 570px;
+  margin-inline: auto;
+}
+.earn-console {
+  text-align: center;
+  display: grid;
+  gap: 14px;
+}
+.earn-console > small {
+  color: #aaa;
+}
+.earn-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  text-align: left;
+}
+.earn-meter label {
+  margin: 0;
+  color: #eee;
+}
+.earn-meter span {
+  font-size: 0.85rem;
+  color: #b3b3b3;
+  font-variant-numeric: tabular-nums;
+}
+.earn-meter progress {
+  grid-column: 1/-1;
+  height: 7px;
+}
+.earn-press {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+}
+.earn-button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  aspect-ratio: 1;
+  width: clamp(132px, 42vw, 168px);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 32% 18%,
+    #474747,
+    #171717 64%,
+    #101010
+  );
+  border: 1px solid #777;
+  box-shadow:
+    inset 0 1px #ffffff55,
+    0 0 0 5px #ffffff08;
+  color: white;
+}
+.earn-button b,
+.earn-feedback {
+  font-variant-numeric: tabular-nums;
+}
+.earn-button b {
+  color: #dedede;
+}
+.earn-feedback {
+  position: absolute;
+  top: 14%;
+  right: 18%;
+  pointer-events: none;
+  font-weight: 700;
+  color: #82d6a9;
+}
+.earn-upgrades {
+  margin-top: 12px;
+}
+.earn-upgrade {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 0;
+  border-bottom: 1px solid #252525;
+}
+.earn-upgrade:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.earn-upgrade small {
+  display: block;
+}
+.earn-upgrade .outline {
+  padding: 8px;
+  white-space: nowrap;
+}
+.earn-total {
+  margin-top: 8px;
+}
+@media (max-width: 690px) {
+  .capital-row {
+    grid-template-columns: minmax(0, 440px);
+    gap: 9px;
+  }
+  .earn-shortcut {
+    width: 100%;
+  }
+  nav button {
+    min-width: 0;
+  }
+  nav button span:not(.navpill) {
+    font-size: clamp(0.54rem, 2.7vw, 0.67rem);
+    letter-spacing: -0.025em;
+  }
+}

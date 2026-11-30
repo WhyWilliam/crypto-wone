@@ -1,3 +1,11 @@
+import {
+  freshTap,
+  tapCapacity,
+  tapCost,
+  tapInterval,
+  tapReward,
+  upgradeLimit,
+} from "./tap.ts";
 import { coins, rigs, realty, firms, people } from "./catalog.ts";
 import {
   district,
@@ -52,6 +60,7 @@ export function quote(i: number, step: number) {
 export function fresh() {
   return {
     ...district(),
+    tap: freshTap(),
     cash: 100000,
     min: 0,
     speed: 1,
@@ -180,7 +189,12 @@ function snapshot(g: Game) {
   else g.equity.push(point);
   g.equity = g.equity.slice(-limit);
 }
-export function advance(g: Game, minutes: number) {
+export function advance(g: Game, minutes: number, activeSeconds = 0) {
+  if (Number.isFinite(activeSeconds) && activeSeconds > 0)
+    g.tap.energy = Math.min(
+      tapCapacity(g.tap),
+      g.tap.energy + activeSeconds / tapInterval,
+    );
   if (!Number.isFinite(minutes) || minutes <= 0) return;
   for (let left = minutes; left > 0; ) {
     const leaseEnds = g.rooms
@@ -274,6 +288,27 @@ export function perform(
     if (!label) return;
   } else
     switch (type) {
+      case "tap": {
+        need(g.tap.energy >= 1, "Подождите, пока восстановится энергия.");
+        v = tapReward(g.tap);
+        g.tap.energy -= 1;
+        g.tap.presses++;
+        g.tap.earned += v;
+        g.cash += v;
+        label = "Заработок нажатием";
+        break;
+      }
+      case "tapPower":
+      case "tapBattery": {
+        const upgrade = type === "tapPower" ? "power" : "battery";
+        need(g.tap[upgrade] < upgradeLimit, "Достигнут максимальный уровень.");
+        v = -tapCost(g.tap, upgrade);
+        pay(-v);
+        g.tap[upgrade]++;
+        label =
+          upgrade === "power" ? "Усиление кнопки" : "Увеличение запаса энергии";
+        break;
+      }
       case "buy":
       case "sell": {
         need(
@@ -554,7 +589,15 @@ export function perform(
     } as Record<string, string>
   )[type];
   if (badge && !g.badges.includes(badge)) g.badges.push(badge);
-  record(g, label, v);
+  if (type === "tap" && g.history[0]?.label === label) {
+    g.history[0] = { t: g.min, label, value: g.history[0].value + v };
+  } else {
+    record(g, label, v);
+  }
+  if (type === "tap") {
+    snapshot(g);
+    return;
+  }
   g.count++;
   if (
     ![

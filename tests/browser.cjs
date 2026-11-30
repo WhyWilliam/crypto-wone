@@ -85,6 +85,16 @@ const fs = require("node:fs");
     await press("Скрыть баланс");
     assert((await state()).cashHidden);
     await press("Показать баланс");
+    await press("Заработать W");
+    const presses = (await state()).tap.presses;
+    await page.getByRole("button", { name: /Нажать/ }).click();
+    await page.getByRole("button", { name: /Нажать/ }).click();
+    assert.equal((await state()).tap.presses, presses + 2);
+    await page.getByRole("button", { name: /Усиление за/ }).click();
+    assert.equal((await state()).tap.power, 1);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Заработок" }).waitFor();
+    assert.equal((await state()).tap.power, 1);
     await go("world/realty/1");
     await press("Предложить аренду");
     await dialog().getByRole("spinbutton").fill("38");
@@ -168,6 +178,7 @@ const fs = require("node:fs");
       await page.setViewportSize({ width, height: 850 });
       for (const path of [
         "home",
+        "earn",
         "exchange/3",
         "world",
         "world/regions",
@@ -204,28 +215,45 @@ const fs = require("node:fs");
     await press("Сбросить прогресс");
     await press("Да, начать заново");
     assert.equal((await state()).cash, 100000);
-    await page.setViewportSize({width:390,height:844});
-    await page.emulateMedia({reducedMotion:"no-preference"});
-    await go("home");await press("Настроить");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await go("home");
+    await press("Настроить");
     await page.waitForTimeout(420);
-    const handle=await page.locator(".dragstrip").boundingBox();
+    const handle = await page.locator(".dragstrip").boundingBox();
     assert(handle);
-    const startX=handle.x+handle.width/2,startY=handle.y+handle.height/2;
-    await page.mouse.move(startX,startY);await page.mouse.down();
-    await page.mouse.move(startX,startY+130,{steps:10});await page.mouse.up();
-    await dialog().waitFor({state:"hidden"});
+    const startX = handle.x + handle.width / 2,
+      startY = handle.y + handle.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX, startY + 130, { steps: 10 });
+    await page.mouse.up();
+    await dialog().waitFor({ state: "hidden" });
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key));
+      save.version = 2;
+      save.state.g.cash = 98765;
+      delete save.state.g.tap;
+      localStorage.setItem(key, JSON.stringify(save));
+    }, key);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
+    assert.equal((await state()).cash, 98765);
+    assert.equal((await state()).tap.energy, 30);
     assert.deepEqual(errors, []);
     if (process.env.SCREEN_DIR) {
       fs.mkdirSync(process.env.SCREEN_DIR, { recursive: true });
       for (const [route, width] of [
         ["home", 1280],
+        ["home", 390],
+        ["earn", 390],
         ["world/regions", 390],
         ["world/realty", 390],
       ]) {
         await page.setViewportSize({ width, height: 820 });
         await go(route);
         await page.screenshot({
-          path: process.env.SCREEN_DIR + "/" + route.replace("/", "-") + ".png",
+          path: process.env.SCREEN_DIR + "/" + route.replace("/", "-") + "-" + width + ".png",
         });
       }
     }
