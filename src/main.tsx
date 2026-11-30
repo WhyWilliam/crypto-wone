@@ -14,7 +14,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { events, dayTime } from "./catalog";
+import { dayTime } from "./catalog";
 import { type Action } from "./engine";
 const Economy = lazy(() =>
   import("./economy").then((m) => ({ default: m.Economy })),
@@ -64,18 +64,16 @@ function App() {
       null,
     );
   const lastAction = useRef({ key: "", at: 0 });
-  const period = Math.floor(g.min / 240),
-    priorPeriod = useRef(period);
-  useEffect(() => {
-    if (period > priorPeriod.current)
-      setNotice({
-        msg:
-          events[period % events.length][0] +
-          " · новые заказы на доске контрактов",
-        error: false,
-      });
-    priorPeriod.current = period;
-  }, [period]);
+  const lastNotice = useRef({ msg: "", at: -Infinity });
+  function showNotice(msg: string, error: boolean) {
+    if (!useGame.getState().g.notices) return;
+    const now = performance.now();
+    const prior = lastNotice.current;
+    if (now - prior.at < (prior.msg === msg ? 6000 : error ? 550 : 2500))
+      return;
+    lastNotice.current = { msg, at: now };
+    setNotice({ msg, error });
+  }
   const [root, sub, object] = path.split("/"),
     tab = nav.some((a) => a[0] === root) ? root : "home";
   useEffect(() => {
@@ -92,6 +90,11 @@ function App() {
     const collapse = () =>
       document.documentElement.classList.toggle("compact", window.scrollY > 80);
     window.addEventListener("scroll", collapse, { passive: true });
+    const refreshModule = () => {
+      if (document.visibilityState === "visible") useGame.getState().tick(0);
+    };
+    refreshModule();
+    document.addEventListener("visibilitychange", refreshModule);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         const s = useGame.getState();
@@ -100,6 +103,7 @@ function App() {
     }, 1000);
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshModule);
       window.removeEventListener("scroll", collapse);
       document.documentElement.classList.remove("compact");
       window.removeEventListener("hashchange", change);
@@ -127,28 +131,17 @@ function App() {
       dispatch({ type, i, q, text, requestId: crypto.randomUUID() } as Action);
       lastAction.current = { key, at: now };
       buzz();
+      if (type === "notices") setNotice(null);
       if (
-        ![
-          "tap",
-          "star",
-          "speed",
-          "haptic",
-          "group",
-          "friend",
-          "region",
-          "privacy",
-          "quick",
-          "marketStar",
-        ].includes(type)
+        ["deliver", "newFirm", "build", "sellRoom", "collectiveOrder"].includes(
+          type,
+        )
       )
-        setNotice({
-          msg: "Готово · " + useGame.getState().g.history[0].label,
-          error: false,
-        });
+        showNotice(useGame.getState().g.history[0].label, false);
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Операция не выполнена.";
-      setNotice({ msg, error: true });
+      if (!document.querySelector("dialog[open]")) showNotice(msg, true);
       window.dispatchEvent(new CustomEvent("game-error", { detail: msg }));
       return false;
     }
@@ -279,9 +272,9 @@ function App() {
             key={notice.msg}
             role="status"
             className="toast"
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, y: -9 }}
           >
             {notice.error ? <CircleAlert size={16} /> : <Check size={16} />}{" "}
             {notice.msg}

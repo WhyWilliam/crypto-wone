@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dayTime, events, firms, money } from "./catalog";
-import { capital, price, type Game } from "./engine";
+import { capital, hourly, price, type Game } from "./engine";
 import { roomValue, sharePrice, orders } from "./district";
 import { Field, Metrics } from "./controls";
 import { Sheet, type Props } from "./ui";
@@ -63,6 +63,7 @@ export function Empire({ g, go }: Pick<Props, "g" | "go">) {
       ["Бизнес, товары и резервы", Math.max(0, total - g.cash - estate - port)],
     ] as const;
   const val = (n: number) => (g.cashHidden ? "••••" : money(n, 2) + " W");
+  const rates = hourly(g);
   const active = g.orders.filter((o) => o.status === "active");
   return (
     <>
@@ -89,6 +90,10 @@ export function Empire({ g, go }: Pick<Props, "g" | "go">) {
         <Metrics
           rows={[
             ["Операционный доход", val(g.gross)],
+            ["Предприятия · в час", val(rates[0])],
+            ["Майнинг · в час", val(rates[1])],
+            ["Недвижимость · в час", val(rates[2])],
+            ["Модуль · получено", val(g.tap.earned + g.tap.automated)],
             ["Расходы", val(g.expenses)],
             ["Чистый результат", val(g.gross - g.expenses)],
           ]}

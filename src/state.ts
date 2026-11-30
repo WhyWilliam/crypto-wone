@@ -1,7 +1,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { migrateTap } from "./tap";
 import { migrateSave } from "./migration";
-import { advance, fresh, perform, type Action, type Game } from "./engine";
+import {
+  advance,
+  fresh,
+  perform,
+  settleModule,
+  type Action,
+  type Game,
+} from "./engine";
 export let saveIssue = "";
 export const useGame = create<{
   g: Game;
@@ -15,6 +23,7 @@ export const useGame = create<{
       act: (a) => {
         if (saveIssue) throw Error(saveIssue);
         const g = structuredClone(get().g);
+        settleModule(g);
         perform(g, a);
         set({ g });
       },
@@ -26,7 +35,8 @@ export const useGame = create<{
           history: [...history],
           equity: [...equity],
         };
-        advance(g, m, 1);
+        settleModule(g);
+        advance(g, m);
         set({ g });
       },
       reset: () => {
@@ -37,15 +47,17 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 3,
+      version: 4,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
           : "";
       },
       migrate: (saved, version) => {
-        if (version === 2)
-          return { g: { ...fresh(), ...(saved as { g: Game }).g } };
+        if (version === 2 || version === 3) {
+          const old = (saved as { g: Game }).g;
+          return { g: { ...fresh(), ...old, tap: migrateTap(old.tap) } };
+        }
         if (version !== 1) throw Error("Неизвестная версия сохранения.");
         // Preserve the original v1 payload before Zustand writes the upgraded save.
         const raw = localStorage.getItem("crypto-wone-demo-v1");

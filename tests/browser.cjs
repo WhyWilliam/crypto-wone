@@ -85,12 +85,14 @@ const fs = require("node:fs");
     await press("Скрыть баланс");
     assert((await state()).cashHidden);
     await press("Показать баланс");
-    await press("Заработать W");
+    await press("Нажать");
+    await go("earn");
     const presses = (await state()).tap.presses;
     await page.getByRole("button", { name: /Нажать/ }).click();
     await page.getByRole("button", { name: /Нажать/ }).click();
     assert.equal((await state()).tap.presses, presses + 2);
-    await page.getByRole("button", { name: /Усиление за/ }).click();
+    await press("Улучшения");
+    await page.getByRole("button", { name: /Сила нажатия за/ }).click();
     assert.equal((await state()).tap.power, 1);
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Заработок" }).waitFor();
@@ -140,7 +142,12 @@ const fs = require("node:fs");
     await go("world/orders");
     await page.getByRole("button", { name: /Доставка сырья/ }).click();
     await press("Согласовать условия");
+    await page.waitForTimeout(2600);
     await press("Передать и получить оплату");
+    const toast = page.locator(".toast").filter({ hasText: /Выполнен заказ/ });
+    await toast.waitFor();
+    assert((await toast.boundingBox()).y < 80);
+    assert.notEqual(await toast.evaluate((el) => getComputedStyle(el).backdropFilter), "none");
     assert.equal((await state()).orders.at(-1).status, "done");
     await go("exchange/0");
     await press("Купить VTX");
@@ -239,7 +246,34 @@ const fs = require("node:fs");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
     assert.equal((await state()).cash, 98765);
-    assert.equal((await state()).tap.energy, 30);
+    assert.equal((await state()).tap.energy, 100);
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key));
+      Object.assign(save.state.g.tap, {
+        energy: 0,
+        automation: 1,
+        settledAt: Date.now() - 3_600_000,
+      });
+      localStorage.setItem(key, JSON.stringify(save));
+    }, key);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await until((key) => JSON.parse(localStorage.getItem(key)).state.g.tap.automated >= 12);
+    assert.equal((await state()).tap.energy, 100);
+    assert.equal((await state()).cash, 98777);
+    await go("profile/settings");
+    const notifications = page.getByRole("switch", { name: "Уведомления" });
+    await notifications.click();
+    assert.equal(await notifications.getAttribute("aria-checked"), "false");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal(await notifications.getAttribute("aria-checked"), "false");
+    await go("home");
+    assert(
+      !((await page.getByText("Недвижимость", { exact: true }).count()) > 1),
+    );
+    await page
+      .getByLabel("Карточка капитала")
+      .getByText("Доступно", { exact: true })
+      .waitFor();
     assert.deepEqual(errors, []);
     if (process.env.SCREEN_DIR) {
       fs.mkdirSync(process.env.SCREEN_DIR, { recursive: true });
@@ -253,7 +287,13 @@ const fs = require("node:fs");
         await page.setViewportSize({ width, height: 820 });
         await go(route);
         await page.screenshot({
-          path: process.env.SCREEN_DIR + "/" + route.replace("/", "-") + "-" + width + ".png",
+          path:
+            process.env.SCREEN_DIR +
+            "/" +
+            route.replace("/", "-") +
+            "-" +
+            width +
+            ".png",
         });
       }
     }

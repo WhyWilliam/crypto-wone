@@ -1,3 +1,4 @@
+import { Empire } from "./overview";
 import { Careers, Corporation } from "./corporation";
 import { professionNames, goods } from "./district";
 import { Field, Metrics } from "./controls";
@@ -413,6 +414,18 @@ export function Profile({
       ) : (
         <div className="panel">
           <Heading title="Настройки симуляции" />
+          <div className="lineitem">
+            <span>Уведомления</span>
+            <button
+              className="outline"
+              role="switch"
+              aria-label="Уведомления"
+              aria-checked={g.notices}
+              onClick={() => act("notices")}
+            >
+              {g.notices ? "Включены" : "Выключены"}
+            </button>
+          </div>
           <h3>Скорость времени</h3>
           <p>
             При скорости ×1 одна реальная секунда равна игровой минуте.
@@ -438,7 +451,12 @@ export function Profile({
           </button>
         </div>
       )}
-      {tab === 0 && <Careers g={g} go={go} />}
+      {tab === 0 && (
+        <>
+          <Empire g={g} go={go} />
+          <Careers g={g} go={go} />
+        </>
+      )}
       {modal && (
         <Sheet title={modal} close={() => setModal("")}>
           {modal === "История операций" ? (

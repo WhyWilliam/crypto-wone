@@ -234,3 +234,170 @@
     letter-spacing: -0.025em;
   }
 }
+
+/* The wallet and its production module form the top of the dashboard. */
+.capital-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  margin-bottom: 24px;
+}
+.production-module {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.module-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+}
+.module-level {
+  background: #1d1d1d;
+  border: 1px solid #494949;
+  border-radius: 999px;
+  padding: 4px 9px;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+.module-coin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 34vw, 157px);
+  aspect-ratio: 1;
+}
+.module-ring {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  fill: none;
+  stroke-width: 2.5;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.module-ring-fill {
+  stroke: #dedede;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.23s ease-out;
+}
+.module-coin .earn-button {
+  position: relative;
+  overflow: hidden;
+  width: 88%;
+  touch-action: manipulation;
+  user-select: none;
+  background: radial-gradient(
+    ellipse at 33% 18%,
+    #303030,
+    #161616 48%,
+    #080808 77%
+  );
+  box-shadow:
+    inset 0 0 0 4px #101010,
+    inset 0 0 0 5px #565656,
+    inset 0 9px 15px #ffffff15;
+}
+.module-coin .earn-button svg {
+  color: #d0d0d0;
+  filter: drop-shadow(0 2px 2px #000);
+}
+.production-module[data-tier="1"] .earn-button {
+  border-color: #999;
+}
+.production-module[data-tier="2"] .earn-button {
+  border-color: #aaa;
+  box-shadow:
+    inset 0 0 0 5px #101010,
+    inset 0 0 0 6px #777;
+}
+.production-module[data-tier="3"] .earn-button {
+  border: 3px double #bbb;
+}
+.production-module[data-tier="4"] .earn-button {
+  border: 4px double #dedede;
+  box-shadow:
+    inset 0 0 0 5px #101010,
+    inset 0 0 0 6px #888,
+    inset 0 9px 15px #ffffff2a;
+}
+.module-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 31%,
+    #ffffff45 48%,
+    transparent 62%
+  );
+}
+.module-yield,
+.module-energy {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.module-yield {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+.module-yield small {
+  font-weight: 400;
+}
+.module-energy {
+  color: #aaa;
+  padding: 3px;
+  justify-self: center;
+  font-size: 0.86rem;
+}
+.module-energy b {
+  margin-left: 4px;
+  color: #eee;
+}
+.module-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.module-actions .outline {
+  justify-content: center;
+  padding-inline: 8px;
+}
+.toast {
+  top: calc(
+    max(
+        env(safe-area-inset-top),
+        var(--tg-content-safe-area-inset-top, 0px),
+        var(--tg-safe-area-inset-top, 0px)
+      ) +
+      12px
+  );
+  bottom: auto;
+  z-index: 30;
+  background: rgba(25, 25, 25, 0.84);
+  backdrop-filter: blur(20px) saturate(1.25);
+  border-color: #ffffff35;
+  box-shadow:
+    inset 0 1px #ffffff20,
+    0 9px 24px #0009;
+}
+@media (max-width: 690px) {
+  .capital-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .capital-card {
+    width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+  .production-module {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-ring-fill {
+    transition: none;
+  }
+}

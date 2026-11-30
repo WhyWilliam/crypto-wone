@@ -1,8 +1,10 @@
 import {
   freshTap,
-  tapCapacity,
   tapCost,
-  tapInterval,
+  settleTap,
+  tapLevel,
+  upgrades,
+  type Upgrade,
   tapReward,
   upgradeLimit,
 } from "./tap.ts";
@@ -61,6 +63,7 @@ export function fresh() {
   return {
     ...district(),
     tap: freshTap(),
+    notices: true,
     cash: 100000,
     min: 0,
     speed: 1,
@@ -189,12 +192,14 @@ function snapshot(g: Game) {
   else g.equity.push(point);
   g.equity = g.equity.slice(-limit);
 }
-export function advance(g: Game, minutes: number, activeSeconds = 0) {
-  if (Number.isFinite(activeSeconds) && activeSeconds > 0)
-    g.tap.energy = Math.min(
-      tapCapacity(g.tap),
-      g.tap.energy + activeSeconds / tapInterval,
-    );
+export function settleModule(g: Game, now = Date.now()) {
+  const credit = settleTap(g.tap, now);
+  if (!credit) return;
+  g.cash += credit;
+  snapshot(g);
+}
+
+export function advance(g: Game, minutes: number) {
   if (!Number.isFinite(minutes) || minutes <= 0) return;
   for (let left = minutes; left > 0; ) {
     const leaseEnds = g.rooms
@@ -298,15 +303,28 @@ export function perform(
         label = "Заработок нажатием";
         break;
       }
-      case "tapPower":
-      case "tapBattery": {
-        const upgrade = type === "tapPower" ? "power" : "battery";
+      case "notices":
+        g.notices = !g.notices;
+        return;
+      case "tapUpgrade": {
+        const upgrade = text as Upgrade;
+        need(Object.hasOwn(upgrades, upgrade), "Неизвестное улучшение.");
+        need(
+          tapLevel(g.tap) >= upgrades[upgrade].required,
+          "Нужен более высокий уровень модуля.",
+        );
+        need(
+          upgrade !== "automation" ||
+            g.tap.automation < 2 ||
+            g.tap.technology > 0,
+          "Развивайте технологии, чтобы усилить автоматизацию.",
+        );
         need(g.tap[upgrade] < upgradeLimit, "Достигнут максимальный уровень.");
         v = -tapCost(g.tap, upgrade);
         pay(-v);
         g.tap[upgrade]++;
-        label =
-          upgrade === "power" ? "Усиление кнопки" : "Увеличение запаса энергии";
+        g.tap.spent -= v;
+        label = "Модуль · " + upgrades[upgrade].title;
         break;
       }
       case "buy":

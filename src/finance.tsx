@@ -1,12 +1,11 @@
+import { ProductionModule } from "./earn";
 import {
-  Empire,
   News,
   quickOptions,
   QuickSettings,
   Equities,
   portfolioValue,
 } from "./overview";
-import { roomValue } from "./district";
 import { ItemImage, Field, Filter, Metrics } from "./controls";
 import { useState } from "react";
 import {
@@ -25,11 +24,10 @@ import {
   Layers3,
   Newspaper,
   SlidersHorizontal,
-  Zap,
   Nfc,
 } from "lucide-react";
 import { coins, dayTime, events, money } from "./catalog";
-import { capital, eventId, hourly, price, quote } from "./engine";
+import { capital, eventId, price, quote } from "./engine";
 import { AnimatedMoney, Chart, Mark } from "./visuals";
 import {
   CoinIcon,
@@ -51,7 +49,6 @@ export function Home({ g, go, act }: Props) {
     [range, setRange] = useState(0),
     [sheet, setSheet] = useState("");
   const net = capital(g),
-    rates = hourly(g),
     event = events[eventId(g)],
     step = Math.floor(g.min / 5);
   const idx = (n: number) =>
@@ -85,9 +82,9 @@ export function Home({ g, go, act }: Props) {
           <span className="capital-card-chip" aria-hidden="true" />
           <div className="capital-card-bottom">
             <div>
-              <div className="capital-card-label">Общий капитал</div>
+              <div className="capital-card-label">Доступно</div>
               <div className="capital-card-amount">
-                {g.cashHidden ? "••••" : <AnimatedMoney value={net} />}{" "}
+                {g.cashHidden ? "••••" : <AnimatedMoney value={g.cash} />}{" "}
                 <small>W</small>
               </div>
             </div>
@@ -101,23 +98,7 @@ export function Home({ g, go, act }: Props) {
             </button>
           </div>
         </section>
-        <button className="earn-shortcut" onClick={() => go("earn")}>
-          <Zap size={20} />
-          <span>Заработать W</span>
-          <ChevronRight size={17} />
-        </button>
-      </div>
-      <div className="hero-panels">
-        {[
-          ["Недвижимость", g.rooms.reduce((n, r) => n + roomValue(r), 0)],
-          ["Портфель", portfolioValue(g)],
-          ["Чистая прибыль", g.gross - g.expenses],
-        ].map(([name, v]) => (
-          <div key={name}>
-            <small>{name}</small>
-            <b>{g.cashHidden ? "••••" : money(Number(v), 2) + " W"}</b>
-          </div>
-        ))}
+        <ProductionModule g={g} act={act} />
       </div>
       <div className="splitrow">
         <h2>Быстрые действия</h2>
@@ -198,27 +179,6 @@ export function Home({ g, go, act }: Props) {
           ))}
         </section>
         <section className="panel">
-          <Heading title="Доход по секторам" />
-          {[2, 0, 1].map((s, i) => {
-            const Icon = sectors[s].icon;
-            return (
-              <button
-                className="lineitem wide"
-                key={s}
-                onClick={() => go("world/" + sectors[s].id)}
-              >
-                <span className="inline">
-                  <Icon size={18} />
-                  {sectors[s].name}
-                </span>
-                <b className={rates[i] > 0 ? "pos" : rates[i] < 0 ? "neg" : ""}>
-                  {money(rates[i], 2)} W/ч
-                </b>
-              </button>
-            );
-          })}
-        </section>
-        <section className="panel">
           <Heading title="Мировые новости">
             <Newspaper size={18} />
           </Heading>
@@ -232,49 +192,6 @@ export function Home({ g, go, act }: Props) {
           </button>
         </section>
       </div>
-      <Empire g={g} go={go} />
-      <details className="panel holdings">
-        <summary>Состав активов</summary>
-
-        <div className="lineitem">
-          <span>Свободный баланс</span>
-          <b>{g.cashHidden ? "••••" : money(g.cash, 2) + " W"}</b>
-        </div>
-        {g.holdings.map(
-          (q, i) =>
-            q > 0 && (
-              <button
-                className="lineitem wide"
-                key={i}
-                onClick={() => go("exchange/" + i)}
-              >
-                <span>
-                  {coins[i][1]} · {money(q, 4)} {coins[i][0]}
-                </span>
-                <b>
-                  {g.cashHidden ? "••••" : money(q * price(g, i), 2) + " W"}
-                </b>
-              </button>
-            ),
-        )}
-        {[
-          [g.rigs.length, "Оборудование", "mining"],
-          [g.rooms.length, "Объекты недвижимости", "realty"],
-          [g.firms.length, "Предприятия", "firms"],
-        ].map(
-          ([n, label, id]) =>
-            Number(n) > 0 && (
-              <button
-                className="lineitem wide"
-                key={id}
-                onClick={() => go("world/" + id)}
-              >
-                <span>{label}</span>
-                <b>{n} ед.</b>
-              </button>
-            ),
-        )}
-      </details>
       {sheet === "quick" ? (
         <QuickSettings g={g} act={act} close={() => setSheet("")} />
       ) : sheet === "news" ? (
