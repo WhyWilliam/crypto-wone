@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { ProductionModule } from "./earn";
 import {
   News,
   quickOptions,
@@ -137,7 +136,6 @@ export function Home({ g, go, act }: Props) {
             </div>
           </div>
         </div>
-        <ProductionModule g={g} act={act} />
       </div>
       <div className="winter-doors" aria-label="Чем заняться">
         <button className="outline" onClick={() => go("world/firms")}>

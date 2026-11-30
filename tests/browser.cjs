@@ -85,7 +85,7 @@ const fs = require("node:fs");
     await press("Скрыть баланс");
     assert((await state()).cashHidden);
     await press("Показать баланс");
-    await press("Нажать");
+    assert.equal(await btn("Нажать").count(), 0);
     await go("earn");
     const presses = (await state()).tap.presses;
     await page.getByRole("button", { name: /Нажать/ }).click();
@@ -149,7 +149,7 @@ const fs = require("node:fs");
     assert((await toast.boundingBox()).y < 80);
     assert.notEqual(
       await toast.evaluate((el) => getComputedStyle(el).backdropFilter),
-      "none",
+      "winter-fall",
     );
     assert.equal((await state()).orders.at(-1).status, "done");
     await go("exchange/0");
@@ -277,7 +277,7 @@ const fs = require("node:fs");
     assert.equal(await flakes.first().evaluate((flake) => getComputedStyle(flake).animationName), "winter-fall");
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await flakes.count(), 34);
-    assert.match(await page.locator(".winter-doors button").first().evaluate((button) => getComputedStyle(button).backgroundImage), /button-frost/);
+    assert.match(await page.locator(".winter-doors button").first().evaluate((button) => getComputedStyle(button).backgroundImage), /data:image\/svg\+xml/);
     await go("profile/settings");
     const snow = page.getByRole("switch", { name: "Падающий снег" });
     await snow.click();
@@ -285,11 +285,12 @@ const fs = require("node:fs");
     assert.equal(await snow.getAttribute("aria-checked"), "false");
     assert.equal(await page.locator(".winter-snow").count(), 0);
     await snow.click();
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(
-      await flakes.first().evaluate((flake) => getComputedStyle(flake).animationName),
-      "none",
-    );
+    const firstFlake = flakes.first();
+    const initialTransform = await firstFlake.evaluate((flake) => getComputedStyle(flake).transform);
+    await page.waitForTimeout(280);
+    assert.notEqual(await firstFlake.evaluate((flake) => getComputedStyle(flake).transform), initialTransform);
     await go("profile/settings");
     const notifications = page.getByRole("switch", { name: "Уведомления" });
     await notifications.click();

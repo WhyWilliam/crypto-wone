@@ -415,7 +415,7 @@ export function Profile({
         <div className="panel">
           <Heading title="Настройки симуляции" />
           <div className="lineitem">
-            <span>Падающий снег</span>
+            <span>Падающий снег<small>Управляет анимацией снега в игре</small></span>
             <button
               type="button"
               className="outline"
