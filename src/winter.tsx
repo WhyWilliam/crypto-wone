@@ -1,16 +1,16 @@
 import { memo, type CSSProperties } from "react";
 
 const flakes = Array.from(
-  { length: 26 },
+  { length: 48 },
   (_, index) =>
     ({
       left: ((index * 47 + 11) % 101) + "%",
-      width: 1 + (index % 4) * 0.65,
-      height: 1 + (index % 4) * 0.65,
+      "--flake-size": 1 + (index % 4) * 0.65 + "px",
+      "--flake-rest": ((index * 31 + 16) % 96) + "%",
       animationDuration: 10 + ((index * 7) % 13) + "s",
       animationDelay: -((index * 11) % 29) + "s",
       "--snow-drift": ((index % 5) - 2) * 22 + "px",
-      opacity: 0.19 + (index % 4) * 0.095,
+      "--flake-opacity": 0.19 + (index % 4) * 0.095,
     }) as CSSProperties,
 );
 

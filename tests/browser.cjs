@@ -271,7 +271,12 @@ const fs = require("node:fs");
     await dialog().getByRole("heading", { name: "Работа у NPC" }).waitFor();
     await dialog().getByRole("button", { name: "Закрыть" }).click();
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.locator(".winter-snow").waitFor({ state: "visible" });
+    const flakes = page.locator(".winter-snow i:visible");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    assert.equal(await flakes.count(), 48);
+    assert.equal(await flakes.first().evaluate((flake) => getComputedStyle(flake).animationName), "winter-fall");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await flakes.count(), 26);
     await go("profile/settings");
     const snow = page.getByRole("switch", { name: "Падающий снег" });
     await snow.click();
@@ -280,7 +285,10 @@ const fs = require("node:fs");
     assert.equal(await page.locator(".winter-snow").count(), 0);
     await snow.click();
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.locator(".winter-snow").waitFor({ state: "hidden" });
+    assert.equal(
+      await flakes.first().evaluate((flake) => getComputedStyle(flake).animationName),
+      "none",
+    );
     await go("profile/settings");
     const notifications = page.getByRole("switch", { name: "Уведомления" });
     await notifications.click();

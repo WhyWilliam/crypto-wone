@@ -5,18 +5,33 @@
   z-index: 3;
   overflow: hidden;
   pointer-events: none;
+  --snow-scale: 1;
+  --snow-brightness: 1;
 }
 .winter-snow i {
   position: absolute;
   top: -8px;
+  width: calc(var(--flake-size) * var(--snow-scale));
+  height: calc(var(--flake-size) * var(--snow-scale));
+  opacity: calc(var(--flake-opacity) * var(--snow-brightness));
   border-radius: 50%;
   background: #f6fbff;
   animation: winter-fall linear infinite;
 }
 @keyframes winter-fall {
   to {
+    transform: translate3d(var(--snow-drift), calc(100vh + 16px), 0);
     transform: translate3d(var(--snow-drift), calc(100dvh + 16px), 0);
   }
+}
+@media (min-width: 691px) {
+  .winter-snow {
+    --snow-scale: 1.45;
+    --snow-brightness: 1.55;
+  }
+}
+@media (max-width: 690px) {
+  .winter-snow i:nth-child(n + 27) { display: none; }
 }
 .winter-home {
   padding-top: clamp(20px, 4vw, 47px);
@@ -147,7 +162,9 @@
 .quick button {
   border-radius: 17px;
   background:
-    linear-gradient(160deg, #ffffff17, #ffffff03 45%, #ffffff09), #0d0d0e;
+    radial-gradient(ellipse at 18% 0%, #d8e7ed38, transparent 46%),
+    radial-gradient(ellipse at 84% 0%, #d9e6ef21, transparent 33%),
+    linear-gradient(160deg, #ffffff12, #ffffff03 50%, #ffffff09), #0d1011;
   box-shadow:
     inset 0 1px #ffffff24,
     inset 1px 0 #ffffff0a,
@@ -177,7 +194,8 @@ nav {
 nav .navpill {
   border-radius: 20px;
   background:
-    linear-gradient(157deg, #ffffff29, #ffffff06 50%, #ffffff15), #191b1d;
+    radial-gradient(ellipse at 22% 0%, #deefff39, transparent 48%),
+    linear-gradient(157deg, #ffffff22, #ffffff06 50%, #ffffff15), #191d20;
   box-shadow: inset 0 1px #ffffff37;
 }
 header.home-header .topbar {
@@ -234,8 +252,10 @@ header.home-header .topbar {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .winter-snow {
-    display: none;
+  .winter-snow i {
+    top: var(--flake-rest);
+    animation: none;
+    opacity: calc(var(--flake-opacity) * 0.5);
   }
   .outline,
   .account,
@@ -250,4 +270,10 @@ header.home-header .topbar {
   .winter-welcome .eyebrow { padding-right: 96px; min-height: 19px; }
   .winter-welcome .winter-clock { position: absolute; top: -6px; right: 0; }
   .winter-welcome .winter-clock span { display: none; }
+}
+
+.module-coin .earn-button {
+  background:
+    radial-gradient(ellipse at 33% 0%, #dceafa28, transparent 43%),
+    radial-gradient(ellipse at 33% 18%, #303234, #161719 48%, #080909 77%);
 }
