@@ -25,6 +25,7 @@ test("Рынок и NPC резервируют плату, возвращают 
 });
 test("Регион, участок, сырьё, производство и сборка оборудования связаны", () => {
   const g = fresh();
+  g.cash = 125000;
   command(g, "region", 2);
   command(g, "buyRoom", 7);
   command(g, "extract", 1);
@@ -54,6 +55,7 @@ test("Регион, участок, сырьё, производство и сб
 });
 test("Ограничения склада и кассы, акции, патенты и долгий ход", () => {
   const g = fresh();
+  g.cash = 125000;
   command(g, "buyCompany", 1);
   const f = g.firms[0];
   command(g, "supply", 0, 80);
@@ -76,6 +78,7 @@ test("Ограничения склада и кассы, акции, патен�
 });
 test("Корпоративные роли, коллективный контракт, голосование и вклад дают здание один раз", () => {
   const g = fresh();
+  g.cash = 125000;
   command(g, "buyRoom", 2);
   command(g, "corp", 0, 1, "Север");
   command(g, "friend", 1);
@@ -106,12 +109,24 @@ test("Корпоративные роли, коллективный контра
 });
 
 test("Открытие дельты и многосуточная симуляция сохраняют конечные остатки", () => {
-  const g=fresh();
-  assert.throws(()=>command(g,"region",3));
-  command(g,"buyCompany",1);command(g,"supply",0,80);
-  advance(g,1680);command(g,"region",3);command(g,"buyRoom",7);
-  assert.equal(g.rooms[0].region,3);
-  advance(g,4320);
-  assert([g.cash,capital(g),...g.budgets,...g.goods,...g.firms.map(f=>f.funds)].every(n=>Number.isFinite(n)&&n>=0));
-  assert(g.equity.length<=1440 && g.flows.length<=72);
+  const g = fresh();
+  g.cash = 40000;
+  assert.throws(() => command(g, "region", 3));
+  command(g, "buyCompany", 1);
+  command(g, "supply", 0, 80);
+  advance(g, 1680);
+  command(g, "region", 3);
+  command(g, "buyRoom", 7);
+  assert.equal(g.rooms[0].region, 3);
+  advance(g, 4320);
+  assert(
+    [
+      g.cash,
+      capital(g),
+      ...g.budgets,
+      ...g.goods,
+      ...g.firms.map((f) => f.funds),
+    ].every((n) => Number.isFinite(n) && n >= 0),
+  );
+  assert(g.equity.length <= 1440 && g.flows.length <= 72);
 });

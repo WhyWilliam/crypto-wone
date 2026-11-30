@@ -1,3 +1,4 @@
+import { startingCash } from "./catalog";
 import { PlayerAvatar, useTelegramIdentity } from "./identity";
 import { Empire } from "./overview";
 import { Careers, Corporation } from "./corporation";
@@ -337,19 +338,38 @@ export function Profile({
       <h1>Профиль</h1>
       <section className="player-card" aria-label="Карточка игрока">
         <div className="player-card-identity">
-          <PlayerAvatar identity={identity}/>
+          <PlayerAvatar identity={identity} />
           <div className="player-card-names">
             <h2>{identity.name}</h2>
             {identity.username && <p>@{identity.username}</p>}
           </div>
-          <span className="player-title">{level < 3 ? "Управляющий" : level < 6 ? "Предприниматель" : "Промышленный магнат"}</span>
+          <span className="player-title">
+            {level < 3
+              ? "Управляющий"
+              : level < 6
+                ? "Предприниматель"
+                : "Промышленный магнат"}
+          </span>
         </div>
         <div className="player-metrics">
-          <div><small>Уровень</small><b>{level}</b></div>
-          <div><small>Опыт</small><b>{money(g.xp)} XP</b></div>
-          <div><small>Репутация</small><b>{money(reputation)}</b></div>
+          <div>
+            <small>Уровень</small>
+            <b>{level}</b>
+          </div>
+          <div>
+            <small>Опыт</small>
+            <b>{money(g.xp)} XP</b>
+          </div>
+          <div>
+            <small>Репутация</small>
+            <b>{money(reputation)}</b>
+          </div>
         </div>
-        <progress aria-label="Прогресс до следующего уровня" max={100} value={g.xp % 100}/>
+        <progress
+          aria-label="Прогресс до следующего уровня"
+          max={100}
+          value={g.xp % 100}
+        />
       </section>
       <Seg
         items={["Статистика", "Инвентарь", "Настройки"]}
@@ -362,7 +382,10 @@ export function Profile({
             <Heading title="Статистика" />
             {[
               ["Капитал", money(capital(g)) + " W"],
-              ["Изменение капитала", money(capital(g) - 100000, 2) + " W"],
+              [
+                "Изменение капитала",
+                money(capital(g) - g.initialCapital, 2) + " W",
+              ],
               ["Биржевые сделки", g.trades],
               ["Игровое время", dayTime(g.min)],
               ["Доход предприятий", money(g.income[0], 2) + " W"],
@@ -414,7 +437,9 @@ export function Profile({
         <div className="panel">
           <Heading title="Настройки симуляции" />
           <div className="lineitem">
-            <span>Падающий снег<small>Управляет анимацией снега в игре</small></span>
+            <span>
+              Падающий снег<small>Управляет анимацией снега в игре</small>
+            </span>
             <button
               type="button"
               className="outline"
@@ -438,16 +463,9 @@ export function Profile({
               {g.notices ? "Включены" : "Выключены"}
             </button>
           </div>
-          <h3>Скорость времени</h3>
           <p>
-            При скорости ×1 одна реальная секунда равна игровой минуте.
-            Симуляция работает, пока приложение открыто.
+            Одна реальная секунда равна одной игровой минуте, пока игра открыта.
           </p>
-          <Seg
-            items={["×1", "×5", "×30"]}
-            value={[1, 5, 30].indexOf(g.speed)}
-            set={(i) => act("speed", 0, [1, 5, 30][i])}
-          />
           <div className="lineitem">
             <span>Виброотклик Telegram</span>
             <button className="outline" onClick={() => act("haptic")}>
@@ -469,15 +487,50 @@ export function Profile({
           <Careers g={g} go={go} />
         </>
       )}
+      <div className="panel fold">
+        <button className="outline full" onClick={() => setModal("Как играть")}>
+          Инструкция по игре
+        </button>
+      </div>
       {modal && (
         <Sheet title={modal} close={() => setModal("")}>
           {modal === "История операций" ? (
             <History g={g} />
+          ) : modal === "Как играть" ? (
+            <ol
+              className="lineitem"
+              style={{
+                display: "block",
+                paddingInlineStart: "1.5rem",
+                lineHeight: 1.7,
+              }}
+            >
+              <li>
+                Начни с 5 000 игровых W. Если хочешь сохранить запас, заработай
+                ещё немного во вкладке «Заработок» или возьми смену у NPC.
+              </li>
+              <li>
+                Первая компания — сервисная мастерская за 4 200 W. Помещение
+                покупать не нужно. Купи сырьё на рынке, открой предприятие и
+                следи за запасом и кассой.
+              </li>
+              <li>
+                Продай продукцию Марку вручную или включи автосбыт в карточке
+                бизнеса. Автосбыт работает раз в игровой час, берёт 12% и
+                ограничен бюджетом покупателя. Выручка поступает в кассу
+                предприятия.
+              </li>
+              <li>
+                Выполняй заказы для репутации, улучшай компанию и копи на
+                собственную площадку. Эти условия откроют крупные промышленные
+                проекты.
+              </li>
+            </ol>
           ) : (
             <>
               <p>
                 Все покупки, предприятия и история на этом устройстве будут
-                удалены. Вы начнёте с 100 000 W.
+                удалены. Вы начнёте с {money(startingCash)} W.
               </p>
               <div className="actions">
                 <button className="outline" onClick={() => setModal("")}>

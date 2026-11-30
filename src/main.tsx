@@ -108,7 +108,7 @@ function App() {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         const s = useGame.getState();
-        s.tick(s.g.speed);
+        s.tick(1);
       }
     }, 1000);
     return () => {
@@ -182,7 +182,7 @@ function App() {
               aria-label="Открыть профиль"
               onClick={() => go("profile")}
             >
-              <PlayerAvatar identity={identity}/>
+              <PlayerAvatar identity={identity} />
             </button>
           </div>
         </div>
@@ -200,7 +200,7 @@ function App() {
             </span>
             <button onClick={() => go("profile/settings")}>
               <Clock3 size={13} />
-              {dayTime(g.min)} <b>×{g.speed}</b>
+              {dayTime(g.min)}
             </button>
           </div>
         )}

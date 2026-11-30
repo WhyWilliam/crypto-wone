@@ -47,25 +47,36 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 5,
+      version: 6,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
           : "";
       },
       migrate: (saved, version) => {
+        const normalize = (game: Game): { g: Game } => ({
+          g: {
+            ...game,
+            initialCapital:
+              game.history.find((entry) => entry.label === "Стартовый капитал")
+                ?.value ?? 100000,
+            shares: fresh().shares.map((_, index) => game.shares?.[index] ?? 0),
+            firms: game.firms.map((firm) => ({ ...firm, autoSell: false })),
+          },
+        });
+        if (version === 5) return normalize((saved as { g: Game }).g);
         if (version === 4)
-          return { g: { ...(saved as { g: Game }).g, snow: true } };
+          return normalize({ ...(saved as { g: Game }).g, snow: true });
         if (version === 2 || version === 3) {
           const old = (saved as { g: Game }).g;
-          return { g: { ...fresh(), ...old, tap: migrateTap(old.tap) } };
+          return normalize({ ...fresh(), ...old, tap: migrateTap(old.tap) });
         }
         if (version !== 1) throw Error("Неизвестная версия сохранения.");
         // Preserve the original v1 payload before Zustand writes the upgraded save.
         const raw = localStorage.getItem("crypto-wone-demo-v1");
         if (raw && !localStorage.getItem("crypto-wone-backup-v1"))
           localStorage.setItem("crypto-wone-backup-v1", raw);
-        return { g: migrateSave((saved as { g: Game }).g) };
+        return normalize(migrateSave((saved as { g: Game }).g));
       },
       partialize: (s) => ({ g: s.g }),
     },

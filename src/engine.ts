@@ -8,7 +8,15 @@ import {
   tapReward,
   upgradeLimit,
 } from "./tap.ts";
-import { coins, rigs, realty, firms, people } from "./catalog.ts";
+import {
+  coins,
+  rigs,
+  realty,
+  firms,
+  people,
+  startingCash,
+  firmReserve,
+} from "./catalog.ts";
 import {
   district,
   building,
@@ -29,7 +37,11 @@ import {
   tradePrice,
   sharePrice,
   note,
-  outputIds,
+  inputs,
+  firmRequirements,
+  firmSite,
+  sellFirmStock,
+  productPrice,
   periodFlow,
   type Room,
   type Firm,
@@ -65,9 +77,9 @@ export function fresh() {
     tap: freshTap(),
     notices: true,
     snow: true,
-    cash: 100000,
+    cash: startingCash,
+    initialCapital: startingCash,
     min: 0,
-    speed: 1,
     haptic: true,
     holdings: coins.map(() => 0),
     stars: [0, 1],
@@ -85,8 +97,10 @@ export function fresh() {
     count: 0,
     serial: 1,
     income: [0, 0, 0],
-    history: [{ t: 0, label: "Стартовый капитал", value: 100000 }] as Log[],
-    equity: [{ t: 0, v: 100000 }],
+    history: [
+      { t: 0, label: "Стартовый капитал", value: startingCash },
+    ] as Log[],
+    equity: [{ t: 0, v: startingCash }],
     trades: 0,
     badges: [] as string[],
   };
@@ -95,10 +109,7 @@ export const eventId = (g: Game) => event(g);
 export const price = (g: Game, i: number) => quote(i, Math.floor(g.min / 5));
 export const rigCost = (g: Game, i: number) =>
   rigs[i][2] * (eventId(g) === 1 ? 1.2 : 1);
-export const productPrice = (g: Game, i: number) =>
-  firms[i][5] *
-  (eventId(g) === 5 ? 1.25 : 1) *
-  (g.contractUntil > g.min ? 1.12 : 1);
+export { productPrice } from "./district.ts";
 export const occupancy = leaseFactor;
 export const rent = (g: Game, r: Room) => r.rate * occupancy(g, r);
 export const upkeep = (r: Room) => realty[r.kind][3] * r.level;
@@ -173,7 +184,7 @@ export const hourly = (g: Game) => [
         ? cycleRate(g, f) *
           (firms[f.kind][4] * productPrice(g, f.kind) -
             cycleCost(g, f) -
-            tradePrice(g, [0, 0, 0, 2, 0, 1, 1, 0, 1, 1][f.kind]))
+            tradePrice(g, inputs[f.kind]))
         : 0),
     0,
   ),
@@ -362,9 +373,6 @@ export function perform(
           ? g.stars.filter((x) => x !== i)
           : [...g.stars, i];
         return;
-      case "speed":
-        g.speed = [1, 5, 30].includes(q) ? q : 1;
-        return;
       case "haptic":
         g.haptic = !g.haptic;
         return;
@@ -475,13 +483,13 @@ export function perform(
       }
       case "newFirm": {
         const d = firms[i];
-        const space = g.rooms.find(
-          (r) =>
-            r.kind === d[2] &&
-            r.region === g.region &&
-            !r.tenant &&
-            !roomBusy(g, r),
+        need(d, "Неизвестное предприятие.");
+        const missing = firmRequirements(g, i);
+        need(
+          !missing.length,
+          "Для открытия нужны: " + missing.join(", ") + ".",
         );
+        const space = firmSite(g, i);
         const leased = q === 2 && d[2] >= 0 && !space;
         need(
           d[2] < 0 || space || leased,
@@ -496,7 +504,7 @@ export function perform(
           Math.max(0, Number(text.split("|")[1]) || 0),
         );
         company.leased = leased;
-        company.funds = 400;
+        company.funds = firmReserve(i);
         g.firms.push(company);
         label = d[0];
         break;
@@ -510,22 +518,15 @@ export function perform(
         label = "Расширение предприятия";
         break;
       }
+      case "autoSell": {
+        const f = firm();
+        f.autoSell = !f.autoSell;
+        return;
+      }
       case "sellProduct": {
         const f = firm();
-        const p = productPrice(g, f.kind),
-          qty = Math.min(f.stock, Math.floor(g.budgets[3] / p));
-        need(qty >= 0.01, "Пока нет продукции или бюджета у покупателя.");
-        v = qty * p;
-        npcPays(v, 3);
-        g.cash -= v;
-        f.funds += v;
-        f.earned += v;
-        periodFlow(g).revenue += v;
-        g.npcAssets[3][outputIds[f.kind]] += qty;
-        g.gross += v;
-        note(g, 3, "Поставка · " + f.name);
-        f.stock -= qty;
-        g.income[0] += v;
+        v = sellFirmStock(g, f);
+        need(v > 0, "Пока нет продукции или бюджета у покупателя.");
         label = "Поставка продукции Марку";
         break;
       }

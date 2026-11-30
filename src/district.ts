@@ -1,4 +1,12 @@
-import { firms, people, realty, rigs, dayTime } from "./catalog.ts";
+import {
+  firms,
+  people,
+  realty,
+  rigs,
+  dayTime,
+  industrialPermits,
+  firmReserve,
+} from "./catalog.ts";
 import type { Game, Action } from "./engine.ts";
 export const regions = [
   {
@@ -56,6 +64,10 @@ export const firmArt = [
   "industrial",
   "server",
   "mall",
+  "components",
+  "data-center",
+  "power",
+  "industrial",
 ];
 export const professionNames = [
   "Майнер",
@@ -79,9 +91,9 @@ export const goods = [
   "Партии товаров",
 ];
 export const basePrices = [8, 29, 18, 51, 98, 22, 71, 86, 24, 31, 34];
-export const outputIds = [1, 2, 5, 9, 8, 4, 7, 3, 6, 10];
+export const outputIds = [1, 2, 5, 9, 8, 4, 7, 3, 6, 10, 8, 9, 2, 3];
 // Each cycle also buys grid energy, pays operators and dispatches freight.
-export const inputs = [0, 0, 0, 2, 0, 1, 1, 0, 1, 1];
+export const inputs = [0, 0, 0, 2, 0, 1, 1, 0, 1, 1, 0, 7, 4, 4];
 export const studies = [
   "Энергоэффективность",
   "Микроархитектура",
@@ -169,6 +181,7 @@ export function business(
     equipment: 0,
     leased: false,
     autoFund: false,
+    autoSell: false,
     earned: 0,
     spent: 0,
     produced: 0,
@@ -327,6 +340,67 @@ export const leaseFactor = (g: Game, r: Room) =>
           (r.condition - 90) * 0.003,
       )
     : 0;
+export function firmSite(g: Game, kind: number) {
+  return g.rooms.find(
+    (room) =>
+      room.kind === firms[kind][2] &&
+      room.region === g.region &&
+      !room.tenant &&
+      !roomBusy(g, room),
+  );
+}
+
+export function firmRequirements(g: Game, kind: number) {
+  const permit = industrialPermits[kind];
+  if (!permit) return [];
+  const unmet: string[] = [];
+  if (g.rep < permit.reputation) unmet.push("репутация " + permit.reputation);
+  if (!g.firms.some((firm) => firm.level >= permit.level))
+    unmet.push("действующая компания уровня " + permit.level);
+  if (!firmSite(g, kind))
+    unmet.push("свой объект «" + realty.at(firms[kind][2])![0] + "» в регионе");
+  return unmet;
+}
+
+export function productPrice(g: Game, kind: number) {
+  return (
+    firms[kind][5] *
+    (event(g) === 5 ? 1.25 : 1) *
+    (g.contractUntil > g.min ? 1.12 : 1)
+  );
+}
+
+export function sellFirmStock(g: Game, firm: Firm, automatic = false) {
+  const price = productPrice(g, firm.kind) * (automatic ? 0.88 : 1);
+  const limit = automatic
+    ? Math.ceil(firms[firm.kind][4] * cycleRate(g, firm))
+    : Infinity;
+  const quantity = Math.min(
+    firm.stock,
+    Math.floor(g.budgets[3] / price),
+    limit,
+  );
+  if (quantity < 0.01) return 0;
+  const revenue = quantity * price;
+  g.budgets[3] -= revenue;
+  firm.stock -= quantity;
+  firm.funds += revenue;
+  firm.earned += revenue;
+  g.gross += revenue;
+  g.income[0] += revenue;
+  periodFlow(g).revenue += revenue;
+  g.npcAssets[3][outputIds[firm.kind]] += quantity;
+  note(g, 3, "Поставка · " + firm.name);
+  return revenue;
+}
+
+export const expansionCost = (firm: Firm, type: "branch" | "machine") =>
+  Math.ceil(
+    firms[firm.kind][1] *
+      (type === "branch" ? 0.13 : 0.065) *
+      (1 + (type === "branch" ? firm.branches : firm.equipment)),
+  );
+
 export const stockCap = (f: Firm) =>
   24 * (f.level + f.branches) * (1 + f.equipment * 0.15);
 export const cycleRate = (g: Game, f: Firm) =>
@@ -415,8 +489,17 @@ export function closePeriod(g: Game, old: number) {
       r.npc = -1;
     }
   if (Math.floor(g.min / 60) !== Math.floor(old / 60)) {
-    for (const f of g.firms)
+    for (const f of g.firms) {
+      if (f.autoSell) {
+        const revenue = sellFirmStock(g, f, true);
+        if (revenue > 0)
+          g.history = [
+            { t: g.min, label: "Сбыт · " + f.name, value: revenue },
+            ...g.history,
+          ].slice(0, 150);
+      }
       f.report = [...f.report, { t: g.min, v: f.earned - f.spent }].slice(-48);
+    }
     for (const l of g.listings.filter((l) => l.status === "open")) {
       const buyer = 3;
       if (
@@ -760,7 +843,7 @@ export function special(
         f && (type === "branch" ? f.branches : f.equipment) < 4,
         "Лимит расширения.",
       );
-      const cost = type === "branch" ? 1200 : 650;
+      const cost = expansionCost(f!, type);
       insist(f!.funds >= cost, "Пополните кассу предприятия.");
       f!.funds -= cost;
       f!.spent += cost;
@@ -850,7 +933,7 @@ export function special(
       f.leased = firms[i][2] >= 0;
       f.stock = 5;
       f.equipment = 1;
-      f.funds = 250;
+      f.funds = firmReserve(i);
       g.firms.push(f);
       g.boughtCompanies.push(i);
       g.budgets[0] += value;

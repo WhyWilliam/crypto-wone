@@ -68,13 +68,10 @@ export function Home({ g, go, act }: Props) {
         </div>
         <button
           className="outline winter-clock"
-          aria-label={
-            "Настройки симуляции · " + dayTime(g.min) + " · ×" + g.speed
-          }
+          aria-label={"Настройки · " + dayTime(g.min)}
           onClick={() => go("profile/settings")}
         >
           <Snowflake size={15} /> <span>{dayTime(g.min)}</span>{" "}
-          <b>×{g.speed}</b>
         </button>
       </div>
       <div className="capital-row">

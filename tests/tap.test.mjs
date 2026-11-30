@@ -15,14 +15,14 @@ test("Энергия восстанавливается по реальному 
   const game = fresh();
   game.tap = freshTap(1000);
   for (let press = 0; press < 100; press++) perform(game, { type: "tap" });
-  assert.equal(game.cash, 100100);
+  assert.equal(game.cash, 5100);
   assert.equal(game.tap.energy, 0);
   assert.equal(tapLevel(game.tap), 1);
   assert.throws(() => perform(game, { type: "tap" }), /энергия/);
   settleModule(game, 6000);
   perform(game, { type: "tap", requestId: "same" });
   perform(game, { type: "tap", requestId: "same" });
-  assert.equal(game.cash, 100101);
+  assert.equal(game.cash, 5101);
   improve(game, "power");
   assert.equal(tapReward(game.tap), 2);
   assert.equal(tapLevel(game.tap), 2);

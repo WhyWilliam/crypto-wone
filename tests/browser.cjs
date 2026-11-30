@@ -115,23 +115,21 @@ const fs = require("node:fs");
     assert.equal((await state()).rigs[0].room, 1);
     await btn("Закрыть", dialog()).click();
     await go("world/firms");
-    await page.getByRole("button", { name: /Завод оборудования/ }).click();
+    await page.getByRole("button", { name: /Сервисная мастерская/ }).click();
     await dialog().getByRole("textbox").fill("Тестовая линия");
-    await dialog().getByRole("checkbox").check();
     await dialog()
       .getByRole("button", { name: /Создать предприятие/ })
       .click();
     await page.getByRole("button", { name: /Тестовая линия/ }).click();
     await press("Нанять · 120 W");
     assert.equal((await state()).firms[0].staff.length, 1);
-    await go("profile/settings");
-    await press("×30");
+
     await until(
       (k) => JSON.parse(localStorage.getItem(k)).state.g.firms[0].stock > 0.01,
     );
     await go("world/firms/" + (await state()).firms[0].id);
     await press("На общий склад");
-    assert((await state()).goods[1] > 0);
+    assert((await state()).goods[8] > 0);
     await go("world/market");
     await page.getByRole("searchbox").fill("Сырьё");
     await press("Сделка");
@@ -219,12 +217,18 @@ const fs = require("node:fs");
       }
     }
     await go("profile/settings");
+    assert.equal(await btn("×30").count(), 0);
+    await press("Инструкция по игре");
+    await dialog()
+      .getByText(/Первая компания/)
+      .waitFor();
+    await btn("Закрыть", dialog()).click();
     await press("Сбросить прогресс");
     await press("Отмена");
     assert((await state()).count > 0);
     await press("Сбросить прогресс");
     await press("Да, начать заново");
-    assert.equal((await state()).cash, 100000);
+    assert.equal((await state()).cash, 5000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await go("home");
@@ -329,13 +333,11 @@ const fs = require("node:fs");
       ctx.fillRect(0, 0, 100, 80);
       return canvas.toDataURL().split(",")[1];
     });
-    await page
-      .getByLabel("Фото для карты")
-      .setInputFiles({
-        name: "card.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(png, "base64"),
-      });
+    await page.getByLabel("Фото для карты").setInputFiles({
+      name: "card.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
     await page
       .getByLabel("Предпросмотр карты")
       .locator("img.card-photo")

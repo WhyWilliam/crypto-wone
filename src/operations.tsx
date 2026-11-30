@@ -1,3 +1,4 @@
+import { firmReserve, industrialPermits } from "./catalog";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -24,6 +25,9 @@ import {
   cycleCost,
   cycleRate,
   stockCap,
+  firmRequirements,
+  tradePrice,
+  expansionCost,
   roomBusy,
   type Room,
   type Firm,
@@ -172,7 +176,7 @@ export function Operations({
                 : [
                     ["Выпуск", firms[offer][3]],
                     ["Входной ресурс", goods[inputs[offer]]],
-                    ["Оборотный капитал", "400 W в цене"],
+                    ["Оборотный капитал", w(firmReserve(offer)) + " в цене"],
                     [
                       "Помещение",
                       firms[offer][2] < 0
@@ -205,7 +209,16 @@ export function Operations({
                   </button>
                 ))}
               </div>
-              {firms[offer][2] >= 0 && (
+              {industrialPermits[offer] && (
+                <p>
+                  {firmRequirements(g, offer).length
+                    ? "Требования: " +
+                      firmRequirements(g, offer).join(", ") +
+                      "."
+                    : "Все требования для открытия выполнены."}
+                </p>
+              )}
+              {firms[offer][2] >= 0 && !industrialPermits[offer] && (
                 <label className="check">
                   <input
                     type="checkbox"
@@ -493,8 +506,35 @@ function CompanyDetail({ g, act, go, f }: Props & { f: Firm }) {
               ],
               ["Расходы за цикл", w(cycleCost(g, f))],
               ["Цена продукции", w(productPrice(g, f.kind))],
+              [
+                "Потенциал прибыли",
+                w(
+                  cycleRate(g, f) *
+                    (firms[f.kind][4] *
+                      productPrice(g, f.kind) *
+                      (f.autoSell ? 0.88 : 1) -
+                      cycleCost(g, f) -
+                      tradePrice(g, inputs[f.kind])),
+                ) + "/ч",
+              ],
             ]}
           />
+          <div className="lineitem">
+            <span>
+              Автосбыт{" "}
+              <small>Раз в час · комиссия 12% · зависит от бюджета Марка</small>
+            </span>
+            <button
+              type="button"
+              className="outline"
+              role="switch"
+              aria-label="Автосбыт"
+              aria-checked={f.autoSell}
+              onClick={() => act("autoSell", f.id)}
+            >
+              {f.autoSell ? "Включён" : "Выключен"}
+            </button>
+          </div>
           <p>
             При наличии энергоблоков и поставок на общем складе компания
             использует их для снижения сетевых и транспортных расходов.
@@ -525,8 +565,11 @@ function CompanyDetail({ g, act, go, f }: Props & { f: Firm }) {
               ["Выручка", w(f.earned)],
               ["Расходы", w(f.spent)],
               ["Прибыль", w(f.earned - f.spent)],
-              ["Деловая репутация", Math.floor(f.earned/100)+f.staff.length*2+f.branches],
-              ["Всего выпущено", money(f.produced,2)+" ед."],
+              [
+                "Деловая репутация",
+                Math.floor(f.earned / 100) + f.staff.length * 2 + f.branches,
+              ],
+              ["Всего выпущено", money(f.produced, 2) + " ед."],
             ]}
           />
           {report.length > 1 && (
@@ -600,10 +643,10 @@ function CompanyDetail({ g, act, go, f }: Props & { f: Firm }) {
               Нанять · 120 W
             </button>
             <button className="outline" onClick={() => act("branch", f.id)}>
-              Филиал · 1 200 W
+              Филиал · {w(expansionCost(f, "branch"))}
             </button>
             <button className="outline" onClick={() => act("machine", f.id)}>
-              Линия · 650 W
+              Линия · {w(expansionCost(f, "machine"))}
             </button>
             <button
               className="outline"
