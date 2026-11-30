@@ -47,13 +47,15 @@ export const useGame = create<{
     }),
     {
       name: "crypto-wone-demo-v1",
-      version: 4,
+      version: 5,
       onRehydrateStorage: () => (_state, error) => {
         saveIssue = error
           ? "Сохранение не прочитано. Исходные данные сохранены. Освободите место или откройте игру в совместимой версии."
           : "";
       },
       migrate: (saved, version) => {
+        if (version === 4)
+          return { g: { ...(saved as { g: Game }).g, snow: true } };
         if (version === 2 || version === 3) {
           const old = (saved as { g: Game }).g;
           return { g: { ...fresh(), ...old, tap: migrateTap(old.tap) } };
@@ -74,6 +76,7 @@ interface MiniApp {
   expand(): void;
   isVersionAtLeast(v: string): boolean;
   platform?: string;
+  initDataUnsafe?: { user?: { first_name?: string } };
   setHeaderColor(c: string): void;
   setBackgroundColor(c: string): void;
   HapticFeedback?: { impactOccurred(s: string): void };

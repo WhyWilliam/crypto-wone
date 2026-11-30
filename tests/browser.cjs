@@ -41,7 +41,7 @@ const fs = require("node:fs");
       page.waitForFunction(fn, key, { timeout: 8000 });
     const dialog = () => page.getByRole("dialog");
     await page.goto(base, { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
+    await page.getByRole("heading", { name: "Добро пожаловать" }).waitFor();
     await page.evaluate((k) => {
       localStorage.setItem(
         k,
@@ -79,7 +79,7 @@ const fs = require("node:fs");
       );
     }, key);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
+    await page.getByRole("heading", { name: "Добро пожаловать" }).waitFor();
     assert((await state()).history.some((h) => h.label === "Контроль v1"));
     assert.equal((await state()).rooms[0].id, 1);
     await press("Скрыть баланс");
@@ -147,7 +147,10 @@ const fs = require("node:fs");
     const toast = page.locator(".toast").filter({ hasText: /Выполнен заказ/ });
     await toast.waitFor();
     assert((await toast.boundingBox()).y < 80);
-    assert.notEqual(await toast.evaluate((el) => getComputedStyle(el).backdropFilter), "none");
+    assert.notEqual(
+      await toast.evaluate((el) => getComputedStyle(el).backdropFilter),
+      "none",
+    );
     assert.equal((await state()).orders.at(-1).status, "done");
     await go("exchange/0");
     await press("Купить VTX");
@@ -244,7 +247,7 @@ const fs = require("node:fs");
       localStorage.setItem(key, JSON.stringify(save));
     }, key);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Обзор капитала" }).waitFor();
+    await page.getByRole("heading", { name: "Добро пожаловать" }).waitFor();
     assert.equal((await state()).cash, 98765);
     assert.equal((await state()).tap.energy, 100);
     await page.evaluate((key) => {
@@ -257,9 +260,27 @@ const fs = require("node:fs");
       localStorage.setItem(key, JSON.stringify(save));
     }, key);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await until((key) => JSON.parse(localStorage.getItem(key)).state.g.tap.automated >= 12);
+    await until(
+      (key) =>
+        JSON.parse(localStorage.getItem(key)).state.g.tap.automated >= 12,
+    );
     assert.equal((await state()).tap.energy, 100);
     assert.equal((await state()).cash, 98777);
+    await go("home");
+    await page.getByRole("button", { name: /Найти работу/ }).click();
+    await dialog().getByRole("heading", { name: "Работа у NPC" }).waitFor();
+    await dialog().getByRole("button", { name: "Закрыть" }).click();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator(".winter-snow").waitFor({ state: "visible" });
+    await go("profile/settings");
+    const snow = page.getByRole("switch", { name: "Падающий снег" });
+    await snow.click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal(await snow.getAttribute("aria-checked"), "false");
+    assert.equal(await page.locator(".winter-snow").count(), 0);
+    await snow.click();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator(".winter-snow").waitFor({ state: "hidden" });
     await go("profile/settings");
     const notifications = page.getByRole("switch", { name: "Уведомления" });
     await notifications.click();

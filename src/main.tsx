@@ -1,6 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from "motion/react";
 import {
   Activity,
   ArrowRightLeft,
@@ -43,6 +48,8 @@ import { Mark } from "./visuals";
 import "./style.css";
 import "./expansion.css";
 import "./earn.css";
+import "./winter.css";
+import { Snowfall } from "./winter";
 const Earn = lazy(() => import("./earn").then((m) => ({ default: m.Earn })));
 const Operations = lazy(() =>
   import("./operations").then((m) => ({ default: m.Operations })),
@@ -58,6 +65,7 @@ const nav = [
 ] as const;
 const read = () => window.location.hash.slice(1).replace(/^\//, "") || "home";
 function App() {
+  const reduced = useReducedMotion();
   const { g, act: dispatch } = useGame(),
     [path, setPath] = useState(read),
     [notice, setNotice] = useState<{ msg: string; error: boolean } | null>(
@@ -149,7 +157,8 @@ function App() {
   const props = { g, act, go };
   return (
     <MotionConfig reducedMotion="user">
-      <header>
+      {g.snow && <Snowfall />}
+      <header className={tab === "home" ? "home-header" : undefined}>
         <div className="topbar">
           <button
             onClick={() => go("home")}
@@ -182,23 +191,25 @@ function App() {
             {saveIssue}
           </div>
         )}
-        <div className="sessionline">
-          <span>
-            <Activity size={14} /> Экономический симулятор
-          </span>
-          <button onClick={() => go("profile/settings")}>
-            <Clock3 size={13} />
-            {dayTime(g.min)} <b>×{g.speed}</b>
-          </button>
-        </div>
+        {tab !== "home" && (
+          <div className="sessionline">
+            <span>
+              <Activity size={14} /> Экономический симулятор
+            </span>
+            <button onClick={() => go("profile/settings")}>
+              <Clock3 size={13} />
+              {dayTime(g.min)} <b>×{g.speed}</b>
+            </button>
+          </div>
+        )}
         <Suspense
           fallback={<div className="skeleton" aria-label="Загрузка раздела" />}
         >
           <motion.div
             key={path}
-            initial={{ opacity: 0.3, y: 6 }}
+            initial={reduced ? false : { opacity: 0, y: 7 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
           >
             {tab === "home" ? (
               <Home {...props} />
@@ -253,12 +264,17 @@ function App() {
             key={id}
             aria-current={tab === id ? "page" : undefined}
             onClick={() => go(id)}
+            type="button"
           >
             {tab === id && (
               <motion.span
                 layoutId="current-tab"
                 className="navpill"
-                transition={{ type: "spring", stiffness: 440, damping: 36 }}
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 350, damping: 31 }
+                }
               />
             )}
             <Icon size={18} />

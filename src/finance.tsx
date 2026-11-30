@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ProductionModule } from "./earn";
 import {
   News,
@@ -24,10 +25,11 @@ import {
   Layers3,
   Newspaper,
   SlidersHorizontal,
-  Nfc,
+  BriefcaseBusiness,
+  Snowflake,
 } from "lucide-react";
-import { coins, dayTime, events, money } from "./catalog";
-import { capital, eventId, price, quote } from "./engine";
+import { coins, dayTime, events, money, people } from "./catalog";
+import { capital, eventId, hourly, price, quote } from "./engine";
 import { AnimatedMoney, Chart, Mark } from "./visuals";
 import {
   CoinIcon,
@@ -53,53 +55,126 @@ export function Home({ g, go, act }: Props) {
     step = Math.floor(g.min / 5);
   const idx = (n: number) =>
     coins.reduce((s, _, i) => s + (100 * quote(i, n)) / quote(i, -288), 0) / 8;
+  const readName = () =>
+    window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name
+      ?.trim()
+      .slice(0, 32);
+  const [name, setName] = useState(readName);
+  useEffect(() => {
+    const sdk = document.querySelector('script[src*="telegram.org/js"]');
+    const update = () => setName(readName());
+    sdk?.addEventListener("load", update);
+    return () => sdk?.removeEventListener("load", update);
+  }, []);
+  const priorCapital =
+    g.equity.find((point) => point.t >= g.min - 1440)?.v ?? net;
+  const change = net - priorCapital;
+  const income = hourly(g).reduce((total, rate) => total + rate, 0);
   return (
-    <>
-      <div className="pageheading">
+    <div className="winter-home">
+      <div className="pageheading winter-welcome">
         <div>
-          <div className="eyebrow">
-            <span className="rule" />
-            ПОРТФЕЛЬ
-          </div>
-          <h1>Обзор капитала</h1>
+          <div className="eyebrow">Экономический симулятор</div>
+          <h1>{name ? "Привет, " + name : "Добро пожаловать"}</h1>
+          <p>Откройте своё дело и развивайте его в игровой экономике.</p>
         </div>
         <button
-          className="outline headingaction"
-          onClick={() => setSheet("Настройки времени")}
+          className="outline winter-clock"
+          aria-label={"Настройки симуляции · " + dayTime(g.min) + " · ×" + g.speed}
+          onClick={() => go("profile/settings")}
         >
-          <SlidersHorizontal size={16} /> Режим симуляции
+          <Snowflake size={15} /> <span>{dayTime(g.min)}</span>{" "}
+          <b>×{g.speed}</b>
         </button>
       </div>
       <div className="capital-row">
-        <section className="capital-card" aria-label="Карточка капитала">
-          <div className="capital-card-brand">
-            <Mark size={24} />
-            <span>
-              CRYPTO <b>WONE</b>
-            </span>
-          </div>
-          <Nfc className="capital-card-nfc" size={25} aria-hidden="true" />
-          <span className="capital-card-chip" aria-hidden="true" />
-          <div className="capital-card-bottom">
-            <div>
-              <div className="capital-card-label">Доступно</div>
-              <div className="capital-card-amount">
-                {g.cashHidden ? "••••" : <AnimatedMoney value={g.cash} />}{" "}
-                <small>W</small>
-              </div>
+        <div className="winter-wallet">
+          <section className="capital-card" aria-label="Карточка капитала">
+            <div className="capital-card-brand">
+              <Mark size={24} />
+              <span>
+                CRYPTO <b>WONE</b>
+              </span>
             </div>
-            <button
-              className="iconbtn"
-              type="button"
-              aria-label={g.cashHidden ? "Показать баланс" : "Скрыть баланс"}
-              onClick={() => act("privacy")}
-            >
-              {g.cashHidden ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+            <img
+              className="wallet-landscape"
+              src="./winter-ridges.svg"
+              alt=""
+              aria-hidden="true"
+            />
+            <div className="capital-card-bottom">
+              <div>
+                <div className="capital-card-label">Доступно</div>
+                <div className="capital-card-amount">
+                  {g.cashHidden ? "••••" : <AnimatedMoney value={g.cash} />}{" "}
+                  <small>W</small>
+                </div>
+              </div>
+              <button
+                className="iconbtn"
+                type="button"
+                aria-label={g.cashHidden ? "Показать баланс" : "Скрыть баланс"}
+                onClick={() => act("privacy")}
+              >
+                {g.cashHidden ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </section>
+          <div className="winter-summary">
+            <div>
+              <small>Капитал</small>
+              <b>{g.cashHidden ? "••••" : money(net) + " W"}</b>
+              {!!change && !g.cashHidden && (
+                <small className={change > 0 ? "pos" : "neg"}>
+                  {change > 0 ? "+" : ""}
+                  {money(change, 2)} W {g.min < 1440 ? "с начала игры" : "за 24 ч"}
+                </small>
+              )}
+            </div>
+            <div>
+              <small>Доход по секторам</small>
+              <b>{g.cashHidden ? "••••" : money(income, 2) + " W/ч"}</b>
+            </div>
           </div>
-        </section>
+        </div>
         <ProductionModule g={g} act={act} />
       </div>
+      <div className="winter-doors" aria-label="Чем заняться">
+        <button className="outline" onClick={() => go("world/firms")}>
+          <Building2 size={19} />
+          <span>
+            Мой бизнес
+            <small>
+              {g.firms.length
+                ? g.firms.length + " · в управлении"
+                : "Открыть компанию"}
+            </small>
+          </span>
+          <ChevronRight size={15} />
+        </button>
+        <button className="outline" onClick={() => setSheet("work")}>
+          <BriefcaseBusiness size={18} />
+          <span>
+            Найти работу<small>Смены у NPC</small>
+          </span>
+          <ChevronRight size={15} />
+        </button>
+        <button className="outline" onClick={() => go("world/market")}>
+          <Layers3 size={18} />
+          <span>
+            Маркетплейс<small>Товары и услуги</small>
+          </span>
+          <ChevronRight size={15} />
+        </button>
+      </div>
+      <button className="winter-map-link" onClick={() => go("world/regions")}>
+        <Map size={20} />
+        <span>
+          <b>Карта регионов</b>
+          <small>Площадки, тарифы и предприятия</small>
+        </span>
+        <ChevronRight size={17} />
+      </button>
       <div className="splitrow">
         <h2>Быстрые действия</h2>
         <button className="textbtn" onClick={() => setSheet("quick")}>
@@ -194,6 +269,27 @@ export function Home({ g, go, act }: Props) {
       </div>
       {sheet === "quick" ? (
         <QuickSettings g={g} act={act} close={() => setSheet("")} />
+      ) : sheet === "work" ? (
+        <Sheet title="Работа у NPC" close={() => setSheet("")}>
+          {people.map((person, index) => (
+            <div key={person.name} className="lineitem">
+              <span>
+                {person.name}
+                <small>{person.role}</small>
+              </span>
+              <button
+                className="outline"
+                disabled={g.min - g.lastJob < 240}
+                onClick={() => act("work", index)}
+              >
+                Смена · 85 W
+              </button>
+            </div>
+          ))}
+          {g.min - g.lastJob < 240 && (
+            <p>Следующая смена доступна в {dayTime(g.lastJob + 240)}.</p>
+          )}
+        </Sheet>
       ) : sheet === "news" ? (
         <News g={g} close={() => setSheet("")} />
       ) : (
@@ -225,7 +321,7 @@ export function Home({ g, go, act }: Props) {
           </Sheet>
         )
       )}
-    </>
+    </div>
   );
 }
 export function Exchange({

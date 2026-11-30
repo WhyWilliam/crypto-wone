@@ -415,6 +415,19 @@ export function Profile({
         <div className="panel">
           <Heading title="Настройки симуляции" />
           <div className="lineitem">
+            <span>Падающий снег</span>
+            <button
+              type="button"
+              className="outline"
+              role="switch"
+              aria-label="Падающий снег"
+              aria-checked={g.snow}
+              onClick={() => act("snow")}
+            >
+              {g.snow ? "Включён" : "Выключен"}
+            </button>
+          </div>
+          <div className="lineitem">
             <span>Уведомления</span>
             <button
               className="outline"

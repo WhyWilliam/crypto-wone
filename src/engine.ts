@@ -64,6 +64,7 @@ export function fresh() {
     ...district(),
     tap: freshTap(),
     notices: true,
+    snow: true,
     cash: 100000,
     min: 0,
     speed: 1,
@@ -303,6 +304,9 @@ export function perform(
         label = "Заработок нажатием";
         break;
       }
+      case "snow":
+        g.snow = !g.snow;
+        return;
       case "notices":
         g.notices = !g.notices;
         return;
