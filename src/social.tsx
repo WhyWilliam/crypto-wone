@@ -1,3 +1,6 @@
+import {Careers,Corporation} from "./corporation";
+import {professionNames,goods} from "./district";
+import {Field,Metrics} from "./controls";
 import { useState } from "react";
 import {
   Award,
@@ -15,14 +18,15 @@ import { coins, dayTime, firms, money, people, realty, rigs } from "./catalog";
 import { capital } from "./engine";
 import { Heading, History, Seg, Sheet, type Props } from "./ui";
 import { useGame } from "./state";
-export function Community({ g, act }: Props) {
+export function Community({ g, act,go }: Props) {
   const [tab, setTab] = useState(0),
     [who, setWho] = useState<number | null>(null),
-    [name, setName] = useState("");
-  const ranking = [
-    ...people.map((p, i) => ({ name: p.name, v: p.worth, i })),
-    { name: "Вы", v: capital(g), i: -1 },
-  ].sort((a, b) => b.v - a.v);
+    [name, setName] = useState(""),[metric,setMetric]=useState(0),[profession,setProfession]=useState(0);
+  const companies=["Север Эстейт","Орлов Техника","Бюро ресурсов","Порт Логистик"],regions=["Северная гряда","Индустриальный пояс","Торговая бухта","Торговая бухта"];
+  const jobs=["Офис, земля и площадки","GPU, серверы и комплектующие","Сырьё и строймодули","Склад и поставки"];
+  const npcScores=people.map((p,i)=>[p.worth-p.budget+g.budgets[i],Math.floor((i+1)*8+g.min*(i+2)/180),12+i*3+g.npcHistory[i].length,[8,14,6,12][i]+(profession===i?10:0)]);
+  const me=[capital(g),g.firms.reduce((n,f)=>n+f.produced,0),g.rep+Math.floor(g.count/3),g.professions[profession]];
+  const ranking=metric<4?[...people.map((p,i)=>({name:p.name,v:npcScores[i][metric],i})),{name:"Вы",v:me[metric],i:-1}].sort((a,b)=>b.v-a.v):metric===4?[...g.firms.map(f=>({name:f.name,v:f.earned-f.spent,i:-1})),...people.map((_,i)=>({name:companies[i]+" · NPC",v:g.budgets[i]*.04,i}))].sort((a,b)=>b.v-a.v):[{name:"Портовый союз · NPC",v:18,i:3},...(g.corp?[{name:g.corp,v:g.projects.length*20+(g.corpOrder?3:0),i:-1}]:[])].sort((a,b)=>b.v-a.v);
   return (
     <>
       <div className="eyebrow">
@@ -36,24 +40,25 @@ export function Community({ g, act }: Props) {
       />
       <div className="dashboard">
         <section className="panel">
-          <Heading title={["Рейтинг капитала", "Друзья", "Корпорации"][tab]} />
+          <Heading title={["Рейтинги", "Друзья", "Корпорации"][tab]} />
+          {tab===0&&<><Field title="Показатель"><select value={metric} onChange={e=>setMetric(+e.target.value)}>{["Капитал","Производство","Репутация","Профессия","Предприятия · прибыль","Корпорации · репутация"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></Field>{metric===3&&<Field title="Профессия"><select value={profession} onChange={e=>setProfession(+e.target.value)}>{professionNames.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></Field>}</>}
           {tab < 2 ? (
             <>
-              {ranking
+              {(tab===1?people.map((p,i)=>({name:p.name,v:p.worth,i})):ranking)
                 .filter((r) => tab === 0 || g.friends.includes(r.i))
                 .map((r, k) => (
                   <div key={r.i} className="lineitem">
                     <span className="inline">
                       <span className="rank">{tab === 0 ? k + 1 : "·"}</span>
                       {r.i === -1 ? (
-                        <b>Вы</b>
+                        <b>{r.name}</b>
                       ) : (
                         <button className="textbtn" onClick={() => setWho(r.i)}>
                           {r.name}
                         </button>
                       )}
                     </span>
-                    <b>{money(r.v)} W</b>
+                    <b>{money(r.v)} {tab===1||metric===0||metric===4?"W":metric===1?"ед.":"очк."}</b>
                   </div>
                 ))}
               {tab === 1 && !g.friends.length && (
@@ -64,7 +69,7 @@ export function Community({ g, act }: Props) {
             <>
               <p>Для основания корпорации нужен собственный офис и 1 000 W.</p>
               {g.corp ? (
-                <h3>{g.corp} · ваша корпорация</h3>
+                <Corporation {...{g,act}}/>
               ) : (
                 <>
                   <label>
@@ -120,7 +125,7 @@ export function Community({ g, act }: Props) {
         <Sheet title={people[who].name} close={() => setWho(null)}>
           <div className="avatar">{people[who].initials}</div>
           <h3>{people[who].role}</h3>
-          <p>Тестовый профиль NPC</p>
+          <p>Тестовый профиль NPC · {regions[who]}</p><Metrics rows={[[ "Компания",companies[who]],["Имущество и спрос",jobs[who]],["Репутация",npcScores[who][2]],["Внешние заказы","До 12% бюджета каждые 4 ч"]]}/><details className="fold"><summary>История взаимодействий</summary>{g.npcHistory[who].length?g.npcHistory[who].map((n,i)=><p key={i}>{n}</p>):<p>Совместных сделок пока нет.</p>}</details><div className="actions"><button className="outline" onClick={()=>act("work",who)} disabled={g.min-g.lastJob<240}>Отработать смену · 85 W</button><button className="outline" onClick={()=>go(who===0?"world/realty":who===1?"world/mining":who===2?"world/market":"world/orders")}>Торговые предложения</button></div>
           <div className="lineitem">
             <span>Бюджет сделок</span>
             <b>{money(g.budgets[who])} W</b>
@@ -135,12 +140,12 @@ export function Community({ g, act }: Props) {
     </>
   );
 }
-export function Profile({ g, act, settings }: { settings: boolean } & Props) {
+export function Profile({ g, act, go, settings }: { settings: boolean } & Props) {
   const [tab, setTab] = useState(settings ? 2 : 0),
     [modal, setModal] = useState("");
   const level = Math.floor(g.xp / 100) + 1,
     reputation =
-      Math.floor(g.count / 3) + g.friends.length * 2 + (g.partnership ? 10 : 0);
+      g.rep + Math.floor(g.count / 3) + g.friends.length * 2 + (g.partnership ? 10 : 0);
   const inventory = [
     ...g.holdings.flatMap((q, i) =>
       q > 0 ? [[coins[i][1], money(q, 4) + " " + coins[i][0]]] : [],
@@ -151,6 +156,7 @@ export function Profile({ g, act, settings }: { settings: boolean } & Props) {
       r.room === null ? "На складе" : "На ферме",
     ]),
     ...g.firms.map((f) => [firms[f.kind][0], money(f.stock, 2) + " ед."]),
+    ...g.goods.flatMap((q,i)=>q>0?[[goods[i],money(q,2)+" ед."]]:[]),...g.shares.flatMap((q,i)=>q>0?[[firms[i][0],q+" акций"]]:[]),
     ["Сырьё", money(g.resources, 2) + " ед."],
   ];
   return (
@@ -164,7 +170,7 @@ export function Profile({ g, act, settings }: { settings: boolean } & Props) {
           <UserRound size={30} />
         </span>
         <div>
-          <h2>Управляющий</h2>
+          <h2>{level<3?"Управляющий":level<6?"Предприниматель":"Промышленный магнат"}</h2>
           <p>
             Уровень {level} · {g.xp} XP · Репутация {reputation}
           </p>
@@ -258,6 +264,7 @@ export function Profile({ g, act, settings }: { settings: boolean } & Props) {
           </button>
         </div>
       )}
+      {tab===0&&<Careers g={g} go={go}/>}
       {modal && (
         <Sheet title={modal} close={() => setModal("")}>
           {modal === "История операций" ? (

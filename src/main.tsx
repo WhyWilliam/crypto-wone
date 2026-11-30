@@ -21,7 +21,8 @@ const RegionPage=lazy(()=>import("./exchangeWorld").then(m=>({default:m.RegionPa
 const OrderBook=lazy(()=>import("./exchangeWorld").then(m=>({default:m.OrderBook})));
 const Science=lazy(()=>import("./exchangeWorld").then(m=>({default:m.Science})));
 import { Exchange, Home, World } from "./finance";
-import { Community, Profile } from "./social";
+const Community=lazy(()=>import("./social").then(m=>({default:m.Community})));
+const Profile=lazy(()=>import("./social").then(m=>({default:m.Profile})));
 import { buzz, telegram, useGame } from "./state";
 import { Mark } from "./visuals";
 import "./style.css";
@@ -56,6 +57,8 @@ function App() {
       document
         .querySelector('script[src*="telegram.org/js"]')
         ?.addEventListener("load", telegram, { once: true });
+    const collapse=()=>document.documentElement.classList.toggle("compact",window.scrollY>80);
+    window.addEventListener("scroll",collapse,{passive:true});
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         const s = useGame.getState();
@@ -64,6 +67,7 @@ function App() {
     }, 1000);
     return () => {
       clearInterval(timer);
+      window.removeEventListener("scroll",collapse);document.documentElement.classList.remove("compact");
       window.removeEventListener("hashchange", change);
     };
   }, []);

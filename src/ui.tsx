@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { motion, useDragControls } from "motion/react";
+import { motion, useDragControls,useReducedMotion,useAnimationControls } from "motion/react";
 import {
   Aperture,
   Atom,
@@ -117,11 +117,12 @@ export function Seg({
   value: number;
   set: (i: number) => void;
 }) {
+  const id=useId();
   return (
     <div className="seg">
       {items.map((s, i) => (
         <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
-          {s}
+          {i===value&&<motion.span className="segpill" layoutId={id} transition={{type:"spring",stiffness:430,damping:36}}/>}{s}
         </button>
       ))}
     </div>
@@ -154,7 +155,10 @@ export function Sheet({
   close: () => void;
   children: ReactNode;
 }) {
-  const controls=useDragControls();
+  const controls=useDragControls(),animation=useAnimationControls(),reduce=useReducedMotion(),closing=useRef(false);
+  useEffect(()=>{animation.start({opacity:1,y:0,transition:{type:"spring",damping:30,stiffness:340}})},[animation]);
+  async function dismiss(){if(closing.current)return;closing.current=true;if(!reduce)await animation.start({y:25,opacity:0,transition:{duration:.13}});close()}
+
   const ref = useRef<HTMLDialogElement>(null),
     id = useId(),
     [error, setError] = useState("");
@@ -179,25 +183,25 @@ export function Sheet({
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        void dismiss();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (e.target === ref.current) void dismiss();
       }}
     >
       <motion.div
         className="sheet"
         drag="y" dragControls={controls} dragListener={false}
         dragConstraints={{top:0,bottom:0}} dragElastic={{top:0,bottom:.55}}
-        onDragEnd={(_,info)=>{if(info.offset.y>65||info.velocity.y>480)close()}}
+        onDragEnd={(_,info)=>{if(info.offset.y>65||info.velocity.y>480 )void dismiss()}}
         initial={{ y: 35, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
+        animate={animation}
         transition={{ type: "spring", damping: 29, stiffness: 320 }}
       >
         <div className="dragstrip" aria-hidden="true" onPointerDown={e=>controls.start(e)}><div className="handle"/></div>
         <div className="sectionhead">
           <h2 id={id}>{title}</h2>
-          <button className="iconbtn" aria-label="Закрыть" onClick={close}>
+          <button className="iconbtn" aria-label="Закрыть" onClick={dismiss}>
             <X size={19} />
           </button>
         </div>
