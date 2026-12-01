@@ -115,6 +115,7 @@ export interface TelegramUser {
 }
 
 interface MiniApp {
+  BackButton?: { show():void; hide():void; onClick(fn:()=>void):void; offClick(fn:()=>void):void };
   ready(): void;
   expand(): void;
   isVersionAtLeast(v: string): boolean;
@@ -136,8 +137,8 @@ export function telegram() {
   if (app.platform && app.platform !== "unknown") {
     app.expand();
     if (app.isVersionAtLeast("6.1")) {
-      app.setHeaderColor("#000000");
-      app.setBackgroundColor("#000000");
+      app.setHeaderColor(app.isVersionAtLeast("6.9") ? document.documentElement.style.getPropertyValue("--bg") || "#17191D" : "bg_color");
+      app.setBackgroundColor(document.documentElement.style.getPropertyValue("--bg") || "#17191D");
     }
   }
   return true;

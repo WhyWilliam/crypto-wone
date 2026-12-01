@@ -1,7 +1,7 @@
 import { maximumBuy } from "./localMarket";
 import { CustomCoins } from "./customCoins";
-import { CapitalCard } from "./capitalCard";
-import { useTelegramIdentity } from "./identity";
+import { RegionMap } from "./RegionMap";
+import { regions } from "./district";
 import {
   News,
   quickOptions,
@@ -25,15 +25,12 @@ import {
   Layers3,
   Newspaper,
   SlidersHorizontal,
-  BriefcaseBusiness,
-  Snowflake,
 } from "lucide-react";
-import { coins, dayTime, events, money, people } from "./catalog";
+import { coins, dayTime, events, money, realty } from "./catalog";
 import {
   capital,
   cryptoPortfolioValue,
   eventId,
-  hourly,
   price,
   quote,
 } from "./engine";
@@ -53,7 +50,7 @@ export const sectors = [
   { id: "firms", name: "Предприятия", icon: Factory },
   { id: "market", name: "Маркетплейс", icon: Layers3 },
 ];
-export function Home({ g, go, act }: Props) {
+export function Analytics({ g, go, act }: Props) {
   const [mode, setMode] = useState(0),
     [range, setRange] = useState(0),
     [sheet, setSheet] = useState("");
@@ -62,74 +59,9 @@ export function Home({ g, go, act }: Props) {
     step = Math.floor(g.min / 5);
   const idx = (n: number) =>
     coins.reduce((s, _, i) => s + (100 * quote(i, n)) / quote(i, -288), 0) / 8;
-  const { firstName: name } = useTelegramIdentity();
-  const priorCapital =
-    g.equity.find((point) => point.t >= g.min - 1440)?.v ?? net;
-  const change = net - priorCapital;
-  const income = hourly(g).reduce((total, rate) => total + rate, 0);
   return (
     <div className="winter-home">
-      <div className="pageheading winter-welcome">
-        <div>
-          <div className="eyebrow">Экономический симулятор</div>
-          <h1>{name ? "Привет, " + name : "Добро пожаловать"}</h1>
-          <p>Откройте своё дело и развивайте его в игровой экономике.</p>
-        </div>
-        <span className="outline winter-clock">
-          <Snowflake size={15} /> {dayTime(g.min)}
-        </span>
-      </div>
-      <div className="capital-row">
-        <div className="winter-wallet">
-          <CapitalCard
-            cash={g.cash}
-            hidden={g.cashHidden}
-            capital={net}
-            income={income}
-            changePercent={
-              priorCapital > 0 ? (change / priorCapital) * 100 : null
-            }
-            duration={g.min < 1440 ? "с начала игры" : "за 24 ч"}
-            onPrivacy={() => act("privacy")}
-          />
-        </div>
-      </div>
-      <div className="winter-doors" aria-label="Чем заняться">
-        <button className="outline" onClick={() => go("world/firms")}>
-          <Building2 size={19} />
-          <span>
-            Мой бизнес
-            <small>
-              {g.firms.length
-                ? g.firms.length + " · в управлении"
-                : "Открыть компанию"}
-            </small>
-          </span>
-          <ChevronRight size={15} />
-        </button>
-        <button className="outline" onClick={() => setSheet("work")}>
-          <BriefcaseBusiness size={18} />
-          <span>
-            Найти работу<small>Смены у NPC</small>
-          </span>
-          <ChevronRight size={15} />
-        </button>
-        <button className="outline" onClick={() => go("world/market")}>
-          <Layers3 size={18} />
-          <span>
-            Маркетплейс<small>Товары и услуги</small>
-          </span>
-          <ChevronRight size={15} />
-        </button>
-      </div>
-      <button className="winter-map-link" onClick={() => go("world/regions")}>
-        <Map size={20} />
-        <span>
-          <b>Карта регионов</b>
-          <small>Площадки, тарифы и предприятия</small>
-        </span>
-        <ChevronRight size={17} />
-      </button>
+      <h1>Обзор рынка</h1>
       <div className="splitrow">
         <h2>Быстрые действия</h2>
         <button className="textbtn" onClick={() => setSheet("quick")}>
@@ -199,7 +131,7 @@ export function Home({ g, go, act }: Props) {
           </button>
         </section>
         <section className="panel">
-          <Heading title="Обзор рынка">
+          <Heading title="Игровые активы">
             <button className="textbtn" onClick={() => go("exchange")}>
               Все активы <ChevronRight size={15} />
             </button>
@@ -224,27 +156,6 @@ export function Home({ g, go, act }: Props) {
       </div>
       {sheet === "quick" ? (
         <QuickSettings g={g} act={act} close={() => setSheet("")} />
-      ) : sheet === "work" ? (
-        <Sheet title="Работа у NPC" close={() => setSheet("")}>
-          {people.map((person, index) => (
-            <div key={person.name} className="lineitem">
-              <span>
-                {person.name}
-                <small>{person.role}</small>
-              </span>
-              <button
-                className="outline"
-                disabled={g.min - g.lastJob < 240}
-                onClick={() => act("work", index)}
-              >
-                Смена · 85 W
-              </button>
-            </div>
-          ))}
-          {g.min - g.lastJob < 240 && (
-            <p>Следующая смена доступна в {dayTime(g.lastJob + 240)}.</p>
-          )}
-        </Sheet>
       ) : sheet === "news" ? (
         <News g={g} close={() => setSheet("")} />
       ) : (
@@ -511,7 +422,7 @@ export function Exchange({
     </>
   );
 }
-export function World({ go }: Pick<Props, "go">) {
+export function World({ go, g, act }: Props) {
   const descriptions = [
     "Соберите ферму и добывайте Vertex.",
     "Покупайте помещения и находите арендаторов.",
@@ -520,10 +431,10 @@ export function World({ go }: Pick<Props, "go">) {
   ];
   return (
     <>
-      <div className="eyebrow">
-        <Globe2 size={14} /> ИГРОВАЯ ЭКОНОМИКА
-      </div>
-      <h1>Мир</h1>
+      <div className="world-heading"><h1>Мир</h1><button className="outline" onClick={()=>go("calendar")}>События</button></div>
+      <RegionMap selected={g.region} deltaOpen={g.min>=1680} onSelect={i=>act("region",i)} buildings={g.rooms.map(r=>({id:r.id,region:r.region,name:realty[r.kind][0]}))} onBuilding={id=>go("world/realty/"+id)}/>
+      <div className="list-group world-current"><button className="hub-row" onClick={()=>go("world/regions")}><Map size={22}/><span><b>{regions[g.region].name}</b><small>Участки, тарифы и условия производства</small></span><ChevronRight size={17}/></button></div>
+      <h2>Разделы мира</h2>
       <div className="asset-grid">
         {[
           ...sectors.map((s, i) => ({

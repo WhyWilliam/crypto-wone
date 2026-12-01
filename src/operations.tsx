@@ -26,6 +26,7 @@ import {
   cycleRate,
   stockCap,
   firmRequirements,
+  playerReputation,
   tradePrice,
   expansionCost,
   roomBusy,
@@ -43,10 +44,11 @@ export function Operations({
   go,
   property,
   objectId,
-}: { property: boolean; objectId?: number } & Props) {
-  const [owned, setOwned] = useState(0),
+  business = false,
+}: { property: boolean; objectId?: number; business?: boolean } & Props) {
+  const [owned, setOwned] = useState(business && g.firms.length ? 1 : 0),
     [query, setQuery] = useState(""),
-    [sort, setSort] = useState(0),
+    [sort, setSort] = useState(business && !g.firms.length ? 1 : 0),
     [offer, setOffer] = useState<number | null>(null),
     [name, setName] = useState(""),
     [lease, setLease] = useState(false),
@@ -131,11 +133,11 @@ export function Operations({
     return <CompanyDetail {...{ g, go, act, f: company }} />;
   return (
     <>
-      <button className="textbtn back" onClick={() => go("world")}>
+      {!business && <button className="textbtn back" onClick={() => go("world")}>
         <ArrowLeft size={16} /> Мир
-      </button>
+      </button>}
       <div className="pageheading">
-        <h1>{property ? "Недвижимость" : "Предприятия"}</h1>
+        <h1>{business ? "Бизнес" : property ? "Недвижимость" : "Предприятия"}</h1>
         <button className="outline" onClick={() => go("world/regions")}>
           {regions[g.region].name}
         </button>
@@ -170,7 +172,7 @@ export function Operations({
         </div>
       )}
       <Filter {...{ query, setQuery, sort, setSort }} />
-      <div className="asset-grid">
+      <div className="asset-grid operation-list">
         {shown.map((x) => (
           <button className="asset-card" key={x.id} onClick={() => open(x.id)}>
             <ItemImage name={art[x.k]} />
@@ -240,6 +242,7 @@ export function Operations({
               </div>
               {industrialPermits[offer] && (
                 <p>
+                  Репутация: {playerReputation(g)} / {industrialPermits[offer].reputation}.{" "}
                   {firmRequirements(g, offer).length
                     ? "Требования: " +
                       firmRequirements(g, offer).join(", ") +

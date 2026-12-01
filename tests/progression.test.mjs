@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { advance, fresh, perform } from "../src/engine.ts";
 import { firms } from "../src/catalog.ts";
-import { firmRequirements } from "../src/district.ts";
+import { firmRequirements, playerReputation } from "../src/district.ts";
 
 test("Стартовой выплаты хватает на мастерскую и сырьё, выручка остаётся в кассе", () => {
   const game = fresh();
@@ -50,4 +50,18 @@ test("Индустриальный проект требует репутаци�
   advance(game, 60);
   perform(game, { type: "sellProduct", i: firm.id });
   assert(firm.earned > firm.spent * 4);
+});
+
+
+test("Разрешение на бизнес использует репутацию из профиля", () => {
+  const game = fresh();
+  game.count = 1710;
+  assert.equal(playerReputation(game), 570);
+  assert(!firmRequirements(game, 13).some((item) => item.includes("репутация")));
+  game.count = 0;
+  game.friends = [0, 1];
+  game.partnership = true;
+  game.rep = 21;
+  assert.equal(playerReputation(game), 35);
+  assert(!firmRequirements(game, 13).some((item) => item.includes("репутация")));
 });

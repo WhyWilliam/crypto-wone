@@ -1,8 +1,9 @@
 import { startingCash } from "./catalog";
-import { PlayerAvatar, useTelegramIdentity } from "./identity";
+import { PlayerInfo, usePlayer } from "./profileEditor";
+import { Palette } from "lucide-react";
 import { Empire } from "./overview";
 import { Careers, Corporation } from "./corporation";
-import { professionNames, goods } from "./district";
+import { professionNames, goods, playerReputation } from "./district";
 import { Field, Metrics } from "./controls";
 import { useState } from "react";
 import {
@@ -20,8 +21,8 @@ import { coins, dayTime, firms, money, people, realty, rigs } from "./catalog";
 import { capital } from "./engine";
 import { Heading, History, Seg, Sheet, type Props } from "./ui";
 import { useGame } from "./state";
-export function Community({ g, act, go }: Props) {
-  const [tab, setTab] = useState(0),
+export function Community({ g, act, go, initialTab = 0 }: Props & {initialTab?: number}) {
+  const [tab, setTab] = useState(initialTab),
     [who, setWho] = useState<number | null>(null),
     [name, setName] = useState(""),
     [metric, setMetric] = useState(0),
@@ -53,7 +54,7 @@ export function Community({ g, act, go }: Props) {
   const me = [
     capital(g),
     g.firms.reduce((n, f) => n + f.produced, 0),
-    g.rep + Math.floor(g.count / 3),
+    playerReputation(g),
     g.professions[profession],
   ];
   const ranking =
@@ -305,15 +306,11 @@ export function Profile({
   go,
   settings,
 }: { settings: boolean } & Props) {
-  const identity = useTelegramIdentity();
+  const card = usePlayer(s => s.card);
   const [tab, setTab] = useState(settings ? 2 : 0),
     [modal, setModal] = useState("");
   const level = Math.floor(g.xp / 100) + 1,
-    reputation =
-      g.rep +
-      Math.floor(g.count / 3) +
-      g.friends.length * 2 +
-      (g.partnership ? 10 : 0);
+    reputation = playerReputation(g);
   const inventory = [
     ...g.holdings.flatMap((q, i) =>
       q > 0 ? [[coins[i][1], money(q, 4) + " " + coins[i][0]]] : [],
@@ -332,25 +329,9 @@ export function Profile({
   ];
   return (
     <>
-      <div className="eyebrow">
-        <span className="rule" /> ЛИЧНЫЙ КАБИНЕТ
-      </div>
-      <h1>Профиль</h1>
-      <section className="player-card" aria-label="Карточка игрока">
-        <div className="player-card-identity">
-          <PlayerAvatar identity={identity} />
-          <div className="player-card-names">
-            <h2>{identity.name}</h2>
-            {identity.username && <p>@{identity.username}</p>}
-          </div>
-          <span className="player-title">
-            {level < 3
-              ? "Управляющий"
-              : level < 6
-                ? "Предприниматель"
-                : "Промышленный магнат"}
-          </span>
-        </div>
+      <div className="block-heading"><h1>Профиль</h1><button className="outline" onClick={()=>go("profile/appearance")}><Palette size={16}/>Оформление</button></div>
+      <section className="profile-summary" aria-label="Карточка игрока">
+        <PlayerInfo card={card} edit={()=>go("profile/edit")}/>
         <div className="player-metrics">
           <div>
             <small>Уровень</small>
@@ -404,7 +385,7 @@ export function Profile({
               История операций
             </button>
           </div>
-          <div className="panel">
+          <div className="panel" id="awards">
             <Heading title="Достижения" />
             {[
               ["Первая сделка", g.badges.includes("trade")],
@@ -436,6 +417,7 @@ export function Profile({
       ) : (
         <div className="panel">
           <Heading title="Настройки симуляции" />
+          <button className="outline" onClick={()=>go("profile/appearance")}><Palette size={17}/>Оформление приложения</button>
           <div className="lineitem">
             <span>
               Падающий снег<small>Управляет анимацией снега в игре</small>
@@ -519,7 +501,7 @@ export function Profile({
             >
               <li>
                 Начни с 5 000 игровых W. Если хочешь сохранить запас, заработай
-                ещё немного во вкладке «Заработок» или возьми смену у NPC.
+                ещё немного в разделе «Тапалка» в каталоге или возьми смену у NPC.
               </li>
               <li>
                 Первая компания — сервисная мастерская за 4 200 W. Помещение

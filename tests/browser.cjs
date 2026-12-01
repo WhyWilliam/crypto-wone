@@ -45,7 +45,7 @@ const fs = require("node:fs");
     // Cached sessions must navigate even if an optional script is unavailable.
     const recovery = await context.newPage();
     await recovery.route("**/assets/chart-*.js", (route) => route.abort());
-    await recovery.goto(base, { waitUntil: "domcontentloaded" });
+    await recovery.goto(base + "#/analytics", { waitUntil: "domcontentloaded" });
     await recovery.getByText(/График недоступен/).waitFor();
     await recovery
       .getByRole("navigation")
@@ -54,14 +54,8 @@ const fs = require("node:fs");
     await recovery
       .getByRole("heading", { name: "Профиль", exact: true })
       .waitFor();
-    await recovery
-      .getByText("Капитал и история развития", { exact: true })
-      .click();
-    await recovery.getByText(/График недоступен/).waitFor();
-    await recovery
-      .getByRole("navigation")
-      .getByRole("button", { name: "Сообщество" })
-      .click();
+    await recovery.getByRole("navigation").getByRole("button", {name:"Каталог"}).click();
+    await recovery.getByRole("button", {name:/Рейтинг игроков/}).click();
     await recovery
       .getByRole("heading", { name: "Сообщество", exact: true })
       .waitFor();
@@ -73,6 +67,8 @@ const fs = require("node:fs");
       .getByRole("heading", { name: "Профиль", exact: true })
       .waitFor();
     await recovery.close();
+    // Seed the migration fixture away from the running game clock.
+    await page.goto(new URL("mark.svg", base).href);
     await page.evaluate((k) => {
       localStorage.setItem(
         k,
@@ -109,10 +105,11 @@ const fs = require("node:fs");
         }),
       );
     }, key);
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Добро пожаловать" }).waitFor();
     assert((await state()).history.some((h) => h.label === "Контроль v1"));
     assert.equal((await state()).rooms[0].id, 1);
+    await press("Открыть кошелёк");
     await press("Скрыть баланс");
     assert((await state()).cashHidden);
     await press("Показать баланс");
@@ -156,7 +153,7 @@ const fs = require("node:fs");
 
     await go("home");
     await page.getByRole("button", { name: /Мой бизнес/ }).click();
-    await page.getByRole("heading", { name: "Предприятия" }).waitFor();
+    await page.getByRole("heading", { name: "Бизнес", exact: true }).waitFor();
 
     await page.getByRole("button", { name: /Сервисная мастерская/ }).click();
     await dialog().getByRole("textbox").fill("Тестовая линия");
@@ -190,7 +187,12 @@ const fs = require("node:fs");
     assert((await toast.boundingBox()).y < 80);
     assert.notEqual(
       await toast.evaluate((el) => getComputedStyle(el).backdropFilter),
-      "winter-fall",
+      "none",
+    );
+    assert.equal(await toast.locator(".toast-timer").count(), 1);
+    assert.equal(
+      await toast.locator(".toast-timer").evaluate((el) => getComputedStyle(el).transformOrigin.split(" ")[0]),
+      "0px",
     );
     assert.equal((await state()).orders.at(-1).status, "done");
     await go("exchange/0");
@@ -235,10 +237,10 @@ const fs = require("node:fs");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Наука и технологии" }).waitFor();
     assert((await state()).tech.includes(0));
-    for (const width of [320, 390, 1280]) {
+    for (const width of [320, 390, 480, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       for (const path of [
-        "home",
+        "home", "business", "catalog", "profile/appearance", "profile/edit", "calendar", "wallet",
         "earn",
         "exchange/3",
         "world",
@@ -284,7 +286,7 @@ const fs = require("node:fs");
     assert.equal((await state()).cash, 5000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await go("home");
+    await go("analytics");
     await press("Настроить");
     await page.waitForTimeout(420);
     const handle = await page.locator(".dragstrip").boundingBox();
@@ -304,7 +306,7 @@ const fs = require("node:fs");
       localStorage.setItem(key, JSON.stringify(save));
     }, key);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Добро пожаловать" }).waitFor();
+    await page.getByRole("heading", { name: "Обзор рынка", exact: true }).first().waitFor();
     assert.equal((await state()).cash, 98765);
     assert.equal((await state()).tap.energy, 100);
     await page.evaluate((key) => {
@@ -324,21 +326,15 @@ const fs = require("node:fs");
     assert.equal((await state()).tap.energy, 100);
     assert.equal((await state()).cash, 98777);
     await go("home");
-    await page.getByRole("button", { name: /Найти работу/ }).click();
-    await dialog().getByRole("heading", { name: "Работа у NPC" }).waitFor();
-    await dialog().getByRole("button", { name: "Закрыть" }).click();
+    await page.getByRole("button", {name:/Работа Смены/}).click();
+    await page.getByRole("heading", { name: "Работа" }).waitFor();
+    await go("home");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const canvas = page.locator("canvas.winter-snow");
     await page.setViewportSize({ width: 1280, height: 800 });
     await canvas.waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.match(
-      await page
-        .locator(".winter-doors button")
-        .first()
-        .evaluate((button) => getComputedStyle(button).backgroundImage),
-      /data:image\/svg\+xml/,
-    );
+    assert.equal(await page.getByRole("navigation").getByRole("button").count(), 5);
     await go("profile/settings");
     const snow = page.getByRole("switch", { name: "Падающий снег" });
     await snow.click();
@@ -348,12 +344,7 @@ const fs = require("node:fs");
     await snow.click();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const frame = await canvas.evaluate((element) => element.toDataURL());
-    await page.waitForTimeout(300);
-    assert.notEqual(
-      await canvas.evaluate((element) => element.toDataURL()),
-      frame,
-    );
+    await canvas.waitFor({state:"detached"});
     await go("profile/settings");
     const frost = page.getByRole("switch", { name: "Иней на кнопках" });
     await frost.click();
@@ -369,6 +360,7 @@ const fs = require("node:fs");
     assert(
       !((await page.getByText("Недвижимость", { exact: true }).count()) > 1),
     );
+    await press("Открыть кошелёк");
     await page
       .getByLabel("Карточка капитала")
       .getByText("Свободный баланс", { exact: true })
@@ -426,7 +418,7 @@ const fs = require("node:fs");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Мира Север" }).waitFor();
     await page.getByText("@mira_snow", { exact: true }).waitFor();
-    assert.equal(await page.locator(".player-avatar img").count(), 2);
+    assert.equal(await page.locator(".player-avatar img").count(), 1);
     await page.waitForFunction(() =>
       [...document.querySelectorAll(".player-avatar img")].every(
         (img) => img.complete && img.naturalWidth > 0,
@@ -447,6 +439,27 @@ const fs = require("node:fs");
     await press("Нажать");
     await page.getByText("Импульс ×5", { exact: true }).waitFor();
     assert.equal((await state()).tap.earned - earnedBeforeBoost, 5);
+    await go("catalog");
+    await page.getByRole("searchbox").fill("биржа");
+    await page.getByRole("button", { name: /Игровая биржа/ }).click();
+    await press("Назад");
+    assert.equal(await page.getByRole("searchbox").inputValue(), "биржа");
+    await go("profile/appearance");
+    for (const [label, theme] of [["AMOLED","amoled"], ["Снег","snow"], ["Океан","ocean"], ["Изумруд","emerald"], ["Фиолет","violet"], ["Графит","graphite"]]) {
+      await press(label);
+      assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
+    }
+    await press("Фиолет");
+    await page.reload({waitUntil:"domcontentloaded"});
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "violet");
+    await go("profile");
+    await press("Редактировать");
+    await press("Текст");
+    await page.getByLabel("Имя", { exact:true }).fill("Алекс");
+    await press("Сохранить");
+    await page.getByRole("heading", { name:"Алекс", exact:true }).waitFor();
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.getByRole("heading", { name:"Алекс", exact:true }).waitFor();
     assert.deepEqual(errors, []);
     if (process.env.SCREEN_DIR) {
       fs.mkdirSync(process.env.SCREEN_DIR, { recursive: true });
@@ -472,7 +485,7 @@ const fs = require("node:fs");
       }
     }
     console.log(
-      "Passed · v1 migration, leases, production, mining, NPC orders, exchange, shares, science, all major routes at 320/390/1280px, reload and confirmed reset.",
+      "Passed · v1 migration, leases, production, mining, NPC orders, exchange, shares, science, all major routes at 320/390/480/1280px, reload and confirmed reset.",
     );
   } finally {
     await browser.close();

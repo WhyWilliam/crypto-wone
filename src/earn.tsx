@@ -320,9 +320,6 @@ export function Earn(props: Props) {
     <div className="earn-page">
       <div className="pageheading">
         <h1>Заработок</h1>
-        <span className="walletmini">
-          {props.g.cashHidden ? "••••" : money(props.g.cash, 2) + " W"}
-        </span>
       </div>
       <ProductionModule g={props.g} act={props.act} />
     </div>

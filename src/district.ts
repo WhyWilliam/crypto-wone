@@ -355,11 +355,16 @@ export function firmSite(g: Game, kind: number) {
   );
 }
 
+export function playerReputation(g: Game) {
+  return g.rep + Math.floor(g.count / 3) + g.friends.length * 2 + (g.partnership ? 10 : 0);
+}
+
 export function firmRequirements(g: Game, kind: number) {
   const permit = industrialPermits[kind];
   if (!permit) return [];
   const unmet: string[] = [];
-  if (g.rep < permit.reputation) unmet.push("репутация " + permit.reputation);
+  if (playerReputation(g) < permit.reputation)
+    unmet.push("репутация " + permit.reputation);
   if (!g.firms.some((firm) => firm.level >= permit.level))
     unmet.push("действующая компания уровня " + permit.level);
   if (!firmSite(g, kind))

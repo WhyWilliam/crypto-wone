@@ -87,17 +87,19 @@ export default function TradingChart({
 
   useEffect(() => {
     if (!host.current) return;
+    const theme = getComputedStyle(document.documentElement);
+    const color = (token: string) => theme.getPropertyValue(token).trim();
     const chart = createChart(host.current, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: "#080808" },
-        textColor: "#989898",
+        background: { type: ColorType.Solid, color: color("--bg") },
+        textColor: color("--text-secondary"),
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
         vertLines: { visible: false },
-        horzLines: { color: "#252525", style: LineStyle.Dashed },
+        horzLines: { color: color("--surface"), style: LineStyle.Dashed },
       },
       rightPriceScale: {
         borderVisible: false,
@@ -122,17 +124,17 @@ export default function TradingChart({
     const candle =
       kind === "coin"
         ? chart.addSeries(CandlestickSeries, {
-            upColor: "#76cfa0",
-            downColor: "#ed878d",
-            wickUpColor: "#76cfa0",
-            wickDownColor: "#ed878d",
+            upColor: color("--success"),
+            downColor: color("--danger"),
+            wickUpColor: color("--success"),
+            wickDownColor: color("--danger"),
             borderVisible: false,
             priceLineVisible: false,
           })
         : undefined;
     const area = !candle
       ? chart.addSeries(AreaSeries, {
-          lineColor: kind === "index" ? "#9bd9b5" : "#e2e2e2",
+          lineColor: kind === "index" ? "#9bd9b5" : color("--accent"),
           lineWidth: 2,
           topColor:
             kind === "index" ? "rgba(135,192,150,.13)" : "rgba(200,200,200,.1)",

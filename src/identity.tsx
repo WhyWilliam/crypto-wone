@@ -4,7 +4,7 @@ function readIdentity() {
   const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
   return {
     firstName: user?.first_name?.trim() || "",
-    name: [user?.first_name?.trim(), user?.last_name?.trim()].filter(Boolean).join(" ") || "Игрок CRYPTO WONE",
+    name: [user?.first_name?.trim(), user?.last_name?.trim()].filter(Boolean).join(" ") || "Игрок WONE",
     username: user?.username?.trim() || "",
     photo: user?.photo_url && /^https:\/\//i.test(user.photo_url) ? user.photo_url : "",
   };
