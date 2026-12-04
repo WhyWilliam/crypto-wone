@@ -46,6 +46,11 @@ async function url() {
   if (parsed.protocol !== "https:") throw Error("HTTPS required");
   return parsed.href;
 }
+function guideUrl(app) {
+  const target = new URL(app);
+  target.searchParams.set("guide", "1");
+  return target.href;
+}
 let username = "",
   offset = 0,
   menu = null,
@@ -89,7 +94,7 @@ while (true) {
         /^\/(start|help)(?:@\w+)?(?:\s|$)/.test(msg.text ?? "")
       ) {
         const text = app
-          ? "CRYPTO WONE — экономический симулятор. В новой игре вы получаете 5 000 игровых W. Откройте игру, чтобы собрать ферму, создать предприятие или совершить первую сделку. Прогресс сохраняется на этом устройстве."
+          ? "Добро пожаловать в WONE! Твой первый заказ уже открыт. Выбери работодателя, собери компоненты и получи первую игровую выплату. При первом входе игра предложит короткую инструкцию."
           : "CRYPTO WONE запускается. Игровая кнопка появится после публикации симулятора. Вернитесь с /start.";
         try {
           await api("sendMessage", {
@@ -99,7 +104,8 @@ while (true) {
               ? {
                   reply_markup: {
                     inline_keyboard: [
-                      [{ text: "Открыть CRYPTO WONE", web_app: { url: app } }],
+                      [{ text: "Открыть WONE", web_app: { url: app } }],
+                      [{ text: "Инструкция", web_app: { url: guideUrl(app) } }],
                     ],
                   },
                 }

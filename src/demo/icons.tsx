@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 // One 24px grid keeps navigation and in-content symbols optically consistent.
 const paths = {
+  moon: "M20.5 14.4A9 9 0 0 1 9.6 3.5a9.1 9.1 0 1 0 10.9 10.9Z",
   home: "m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9",
   business: "M3 21h18V9l-6 4V8l-6 4V4H3v17ZM7 17h1m4 0h1m4 0h1",
   world: "m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16",
@@ -73,9 +74,9 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
       aria-hidden="true"
     >
       <path d={paths[name]} />

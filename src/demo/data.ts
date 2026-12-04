@@ -1,5 +1,22 @@
 export const cash = (value: number) =>
   "$" + new Intl.NumberFormat("ru-RU").format(value);
+
+export const workplace = {
+  balance: 0,
+  coins: 120,
+  rank: "Стажёр",
+  steps: 10,
+  employers: [
+    { name: "Orbit Works", symbol: "orbit", slogan: "Точная сборка электроники", minutes: "5–8", reward: 65 },
+    { name: "Forma Lab", symbol: "stripes", slogan: "Производство модульных систем", minutes: "5–8", reward: 65 },
+    { name: "Volt Industries", symbol: "bolt", slogan: "Энергия для промышленных сетей", minutes: "5–8", reward: 65 },
+  ],
+  tasks: [
+    { title: "Собери 10 компонентов", extra: 0 },
+    { title: "Собери блоки питания", extra: 10 },
+    { title: "Собери модуль управления", extra: 20 },
+  ],
+} as const;
 export const art = {
   workshop: 0,
   assembly: 1,
@@ -187,3 +204,34 @@ export const contracts: {
     cost: 4600,
   },
 ];
+
+export const guideSteps = [
+  { title: "Твой первый заказ уже открыт", rows: [
+    ["Работай", "Выбери компанию и собери компоненты. За первый заказ ты получишь $65."],
+    ["Торгуй", "Открой рынок, сравни цены и посмотри, что нужно другим игрокам."],
+    ["Строй", "Изучи мастерские и выбери, какое дело хочешь открыть."],
+  ] },
+  { title: "От детали до выплаты", rows: [
+    ["Найди работу", "На главной нажми «К заказу» и выбери работодателя."],
+    ["Начни сборку", "Установи все детали. Заполненные квадраты показывают твой прогресс."],
+    ["Получи оплату", "Когда заказ готов, награда появится в кошельке автоматически."],
+  ] },
+  { title: "Освойся в городе", rows: [
+    ["Рынок", "Смотри предложения и стоимость материалов на главной."],
+    ["Мир", "Открой карту, чтобы найти мастерскую, склад и рынок."],
+    ["Профиль", "В настройках можно сменить тему и снова открыть инструкцию."],
+  ] },
+] as const;
+
+export const homeActions = [
+  ["briefcase", "Работа", "work"], ["market", "Рынок", "market"],
+  ["contract", "Заказы", "contracts"], ["box", "Склад", "warehouse"],
+  ["wrench", "Дело", "business"],
+] as const;
+
+export const worldRanking = [
+            ["Atlas Mining", "$482 630", "Вычисления"],
+            ["МеталлТрейд", "$421 000", "Материалы"],
+            ["North Trade", "$318 400", "Торговля"],
+            ["Northline", "$38 420", "Электроника"],
+          ] as const;

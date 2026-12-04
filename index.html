@@ -8,6 +8,32 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>WONE · Экономический симулятор</title>
+    <script>
+      (() => {
+        let selected;
+        try { selected = localStorage.getItem("wone-theme"); } catch {}
+        let theme = "dark";
+        const telegram = window.Telegram?.WebApp;
+        const launch = new URLSearchParams(location.hash.slice(1));
+        try {
+          const params = telegram?.themeParams || JSON.parse(launch.get("tgWebAppThemeParams") || "{}");
+          const hex = params.bg_color;
+          if (/^#[0-9a-f]{6}$/i.test(hex)) {
+            const [r, g, b] = hex.slice(1).match(/../g).map(c => parseInt(c, 16));
+            theme = 0.299 * r + 0.587 * g + 0.114 * b >= 128 ? "light" : "dark";
+          }
+        } catch {}
+        if (telegram?.platform !== "unknown" && telegram?.colorScheme) theme = telegram.colorScheme;
+        if (selected === "light" || selected === "dark") theme = selected;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#fff" : "#000";
+      })();
+    </script>
+    <style>html { background: #000 } html[data-theme="light"] { background: #fff }</style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&amp;family=Pixelify+Sans:wght@500..700&amp;display=swap" rel="stylesheet" />
     <link rel="icon" href="./mark.svg" />
     <script async src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>

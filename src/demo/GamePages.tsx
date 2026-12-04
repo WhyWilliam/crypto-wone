@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDemo } from "./context";
-import { businesses, cash, jobs, products, type ArtName } from "./data";
+import { businesses, cash, products, type ArtName } from "./data";
 import { Icon } from "./icons";
 import {
   Art,
@@ -15,26 +15,6 @@ import {
   Tabs,
   Title,
 } from "./ui";
-
-function Shortcuts() {
-  const { go } = useDemo();
-  return (
-    <div className="shortcuts">
-      {(
-        [
-          ["briefcase", "Работа", "work"],
-          ["market", "Рынок", "market"],
-          ["box", "Склад", "warehouse"],
-        ] as const
-      ).map(([icon, text, path]) => (
-        <button key={path} onClick={() => go(path)}>
-          <Icon name={icon} size={21} />
-          <span>{text}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function BusinessCard({
   item,
@@ -61,111 +41,6 @@ export function BusinessCard({
         </div>
       </div>
     </button>
-  );
-}
-
-export function Home() {
-  const { go, scenario, openSheet } = useDemo();
-  const beginner = scenario === "new";
-  return (
-    <>
-      <Title>Главная</Title>
-      <button className="assets-link" onClick={() => openSheet("assets")}>
-        Мои активы {cash(beginner ? 5000 : 38420)}
-        <Icon name="chevron" size={15} />
-      </button>
-      {beginner ? (
-        <Section title="Твоё первое дело" className="first-task">
-          <p className="section-description">Попробуй выполнить заказ.</p>
-          <div className="hero-task">
-            <Art name="bench" className="wide-art" />
-            <div className="hero-task-copy">
-              <h2>Собери 10 компонентов</h2>
-              <p>$65 за заказ · 5–8 минут · игровая оплата</p>
-              <Button onClick={() => go("assembly")}>Начать сборку</Button>
-            </div>
-          </div>
-        </Section>
-      ) : (
-        <Section
-          title="Мои предприятия"
-          action={
-            <div className="section-actions">
-              <button className="text-button" onClick={() => go("business")}>
-                Все
-              </button>
-              <b className="positive">+$680/ч</b>
-            </div>
-          }
-        >
-          <div className="item-grid">
-            {businesses.slice(0, 2).map((item) => (
-              <BusinessCard key={item.id} item={item} />
-            ))}
-          </div>
-        </Section>
-      )}
-      <Shortcuts />
-      {beginner ? (
-        <>
-          <div className="group compact-section">
-            <Row
-              image="workshop"
-              title="Открыть свою мастерскую"
-              detail="Для старта нужно $4 200"
-              onClick={() => go("open/workshop")}
-            />
-          </div>
-          <Section title="Игрокам нужны">
-            <div className="group">
-              <Row
-                image="chip"
-                title="20 компонентов"
-                detail="Atlas Mining"
-                end="$1 200"
-                onClick={() => go("order/components")}
-              />
-            </div>
-          </Section>
-        </>
-      ) : (
-        <>
-          <Section title="Для твоего бизнеса">
-            <div className="opportunity">
-              <Row
-                image="chip"
-                title="Заказ на 20 компонентов"
-                detail="Atlas Mining"
-                end="$1 200"
-                onClick={() => go("order/components")}
-              />
-              <p className="opportunity-hint">Есть нужное производство</p>
-              <Button onClick={() => go("order/components")}>
-                Посмотреть заказ
-              </Button>
-            </div>
-          </Section>
-          <div className="group activity-group">
-            <Row
-              image="packages"
-              title="Поставка прибыла"
-              detail="12 деталей на складе"
-              onClick={() => go("warehouse")}
-            />
-            <Row
-              icon="chat"
-              title="Сообщение от партнёра"
-              detail="Обсудить следующий заказ"
-              end={<span className="unread" aria-label="Непрочитанное" />}
-              onClick={() => go("negotiation")}
-            />
-          </div>
-        </>
-      )}
-      <button className="day-footer" onClick={() => go("calendar")}>
-        День 12 · Центральный район
-      </button>
-    </>
   );
 }
 
@@ -487,96 +362,6 @@ export function OpenBusiness({ id }: { id: string }) {
       <button className="text-button centered" onClick={() => go("business")}>
         Другие варианты
       </button>
-    </>
-  );
-}
-
-export function Work() {
-  const { go } = useDemo();
-  const [tab, setTab] = useState(0);
-  return (
-    <>
-      <Title back>Работа</Title>
-      <Tabs
-        items={["Задания", "Профессии", "История"]}
-        value={tab}
-        onChange={setTab}
-      />
-      {tab === 0 ? (
-        <>
-          <p className="section-description spaced">
-            Начни с задания и получи первый опыт.
-          </p>
-          <div className="item-grid">
-            {jobs.map((job) => (
-              <div key={job.id} className="item-card">
-                <button
-                  className="art-button"
-                  disabled={job.locked}
-                  aria-label={job.title}
-                  onClick={() =>
-                    go(job.id === "packages" ? "delivery" : "assembly")
-                  }
-                >
-                  <Art name={job.id} />
-                </button>
-                <div className="item-copy">
-                  <h3>{job.title}</h3>
-                  <small>{job.detail}</small>
-                  <Button
-                    className="card-button"
-                    disabled={job.locked}
-                    secondary={job.locked}
-                    onClick={() =>
-                      go(job.id === "packages" ? "delivery" : "assembly")
-                    }
-                  >
-                    {job.locked
-                      ? "Нужен уровень 2"
-                      : cash(job.pay) + " · Начать"}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <Section title="Мой прогресс">
-            <div className="skill-summary">
-              <Art name="bench" />
-              <div>
-                <div className="progress-title">
-                  <b>Техник · уровень 1</b>
-                  <span>120 / 200</span>
-                </div>
-                <Progress label="Опыт техника" value={60} />
-              </div>
-            </div>
-          </Section>
-        </>
-      ) : tab === 1 ? (
-        <div className="group spaced">
-          {[
-            ["bench", "Техник", "Сборка, ремонт и обслуживание"],
-            ["logistics", "Логист", "Доставка и планирование маршрутов"],
-            ["workshop", "Управляющий", "Команда и организация производства"],
-            ["ore", "Добытчик", "Сырьё и переработка"],
-          ].map(([image, title, detail]) => (
-            <Row
-              key={title}
-              image={image as ArtName}
-              title={title}
-              detail={detail}
-              onClick={() => go("research")}
-            />
-          ))}
-        </div>
-      ) : (
-        <Empty
-          title="Ты ещё не выполнял задания"
-          detail="В прототипе можно посмотреть процесс сборки и доставки."
-          action="Выбрать задание"
-          onAction={() => setTab(0)}
-        />
-      )}
     </>
   );
 }

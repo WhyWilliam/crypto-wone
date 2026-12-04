@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { art, type ArtName, cash } from "./data";
+import { art, type ArtName, cash, workplace } from "./data";
 import { Icon, type IconName } from "./icons";
 import { useDemo } from "./context";
 
@@ -36,7 +36,7 @@ export function Coin() {
 }
 
 export function Balance() {
-  const { scenario, openSheet } = useDemo();
+  const { shift, openSheet } = useDemo();
   return (
     <div className="balance" aria-label="Игровой кошелёк">
       <button
@@ -44,7 +44,7 @@ export function Balance() {
         onClick={() => openSheet("wallet")}
         aria-label="Открыть баланс игровых долларов"
       >
-        {cash(scenario === "new" ? 5000 : 24580)}
+        <Icon name="wallet" size={18} /> {cash(workplace.balance + shift.earned)}
       </button>
       <button
         className="premium-balance"
@@ -52,7 +52,7 @@ export function Balance() {
         aria-label="Открыть баланс премиум-монет"
       >
         <Coin />
-        <span>{scenario === "new" ? 120 : 350}</span>
+        <span>{workplace.coins}</span>
         <Icon name="plus" size={17} />
       </button>
     </div>
@@ -62,7 +62,6 @@ export function Balance() {
 export function Title({
   children,
   back = false,
-  wallet = true,
   action,
 }: {
   children: ReactNode;
@@ -85,7 +84,7 @@ export function Title({
         )}
         <h1>{children}</h1>
       </div>
-      {action || (wallet && <Balance />)}
+      {action}
     </div>
   );
 }
@@ -234,7 +233,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <span style={{ width: value + "%" }} />
+      {Array.from({ length: workplace.steps }, (_, index) => <i key={index} data-filled={index < Math.round(value * workplace.steps / 100)} />)}
     </div>
   );
 }

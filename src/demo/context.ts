@@ -1,12 +1,8 @@
 import { createContext, useContext } from "react";
 
 export const themes = {
-  dark: "Графит",
-  amoled: "AMOLED",
-  light: "Снег",
-  ocean: "Океан",
-  emerald: "Изумруд",
-  violet: "Фиолет",
+  dark: "Тёмная",
+  light: "Светлая",
 } as const;
 export type Theme = keyof typeof themes;
 export type Scenario = "new" | "owner";
@@ -19,6 +15,10 @@ export type SheetName =
   | "notifications"
   | null;
 export type DemoContext = {
+  openGuide: () => void;
+  shift: { payouts: { time: number; balance: number }[]; employer: number; task: number; progress: number; assembling: boolean; earned: number; dailyEarned: number; day: string };
+  selectEmployer: (index: number) => void;
+  assemble: () => void;
   go: (path: string) => void;
   back: () => void;
   scenario: Scenario;

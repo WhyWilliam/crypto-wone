@@ -14,9 +14,10 @@ import {
   type Scenario,
   type SheetName,
 } from "./context";
-import { cash } from "./data";
+import { cash, workplace } from "./data";
 import { Icon, type IconName } from "./icons";
 import {
+  Balance,
   Button,
   Coin,
   Ledger,
@@ -31,12 +32,10 @@ import {
   Business,
   Company,
   Delivery,
-  Home,
   OpenBusiness,
   Research,
   Result,
   Warehouse,
-  Work,
 } from "./GamePages";
 import {
   Calendar,
@@ -58,22 +57,26 @@ import {
   Wallet,
 } from "./SocialPages";
 
+import { Dashboard } from "./Dashboard";
+import { BrandMark, Guide, useWelcomeGuide } from "./Guide";
+import { Workstation } from "./Workstation";
+
 type Preferences = { scenario: Scenario; theme: Theme; reducedMotion: boolean };
-const preferenceKey = "wone-design-demo-preferences";
+const preferenceKey = "wone-workplace-demo-v1";
 function readPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(preferenceKey) || "{}");
     return {
-      scenario: saved.scenario === "new" ? "new" : "owner",
-      theme: Object.hasOwn(themes, saved.theme) ? saved.theme : "dark",
+      scenario: saved.scenario === "owner" ? "owner" : "new",
+      theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
       reducedMotion: saved.reducedMotion === true,
     };
   } catch {
-    return { scenario: "owner", theme: "dark", reducedMotion: false };
+    return { scenario: "new", theme: document.documentElement.dataset.theme === "light" ? "light" : "dark", reducedMotion: false };
   }
 }
 const initialPreferences = readPreferences();
-const readPath = () => window.location.hash.replace(/^#\/?/, "") || "home";
+const readPath = () => window.location.hash.startsWith("#/") ? window.location.hash.slice(2) || "home" : "home";
 const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: "home", label: "Главная", icon: "home" },
   { id: "business", label: "Бизнес", icon: "business" },
@@ -83,6 +86,7 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
 ];
 function activeTab(path: string) {
   const root = path.split("/")[0];
+  if (["work", "earn"].includes(root)) return "home";
   if (["company", "open", "corporation"].includes(root)) return "business";
   if (["world", "delivery", "calendar"].includes(root)) return "world";
   if (["profile", "settings", "appearance", "journey", "wallet"].includes(root))
@@ -93,7 +97,7 @@ function page(path: string) {
   const [root, sub, object] = path.split("/");
   switch (root) {
     case "home":
-      return <Home />;
+      return <Dashboard />;
     case "business":
       return <Business />;
     case "company":
@@ -104,7 +108,7 @@ function page(path: string) {
       return <Market selling={sub === "sell"} initialItem={object} />;
     case "work":
     case "earn":
-      return <Work />;
+      return <Workstation />;
     case "warehouse":
       return <Warehouse />;
     case "contracts":
@@ -178,6 +182,10 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 type TelegramApp = {
   ready?: () => void;
+  colorScheme?: Theme;
+  themeParams?: { bg_color?: string };
+  onEvent?: (event: string, handler: () => void) => void;
+  offEvent?: (event: string, handler: () => void) => void;
   expand?: () => void;
   platform?: string;
   isVersionAtLeast?: (version: string) => boolean;
@@ -192,11 +200,64 @@ type TelegramApp = {
 };
 
 export function App() {
+  const guide = useWelcomeGuide();
   const [path, setPath] = useState(readPath);
   const [scenario, setScenario] = useState<Scenario>(
     initialPreferences.scenario,
   );
-  const [theme, setTheme] = useState<Theme>(initialPreferences.theme);
+  const [theme, applyTheme] = useState<Theme>(initialPreferences.theme);
+  const ownTheme = useRef(false);
+  function setTheme(value: Theme) {
+    ownTheme.current = true;
+    try { localStorage.setItem("wone-theme", value); } catch {}
+    applyTheme(value);
+  }
+  const [day, setDay] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const refresh = () => setDay(new Date().toDateString());
+    const timer = setTimeout(refresh, midnight.getTime() - Date.now());
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [day]);
+  const [shift, setShift] = useState(() => {
+    const initial = { payouts: [] as { time: number; balance: number }[], employer: 0, task: 0, progress: 0, assembling: false, earned: 0, dailyEarned: 0, day };
+    try {
+      const saved = JSON.parse(localStorage.getItem(preferenceKey) || "{}").shift;
+      if (saved && Number.isInteger(saved.employer) && workplace.employers[saved.employer] &&
+          Number.isInteger(saved.task) && saved.task >= 0 && saved.task <= workplace.tasks.length &&
+          Number.isInteger(saved.progress) && saved.progress >= 0 && saved.progress < workplace.steps &&
+          Number.isSafeInteger(saved.earned) && saved.earned >= 0 && typeof saved.assembling === "boolean")
+        return { ...initial, ...saved,
+          payouts: Array.isArray(saved.payouts) ? saved.payouts.filter((entry: {time: number; balance: number} | null) =>
+            entry && Number.isFinite(entry.time) && Number.isSafeInteger(entry.balance) && entry.balance >= 0) : [],
+          dailyEarned: Number.isSafeInteger(saved.dailyEarned) ? saved.dailyEarned : saved.earned,
+        } as typeof initial;
+    } catch {}
+    return initial;
+  });
+  useLayoutEffect(() => {
+    setShift(previous => previous.day === day ? previous :
+      { ...previous, day, task: 0, progress: 0, assembling: false, dailyEarned: 0 });
+  }, [day]);
+  function assemble() {
+    const time = Date.now();
+    setShift(previous => {
+      const task = workplace.tasks[previous.task];
+      if (scenario !== "owner" || !task) return previous;
+      if (!previous.assembling) return { ...previous, assembling: true };
+      const progress = previous.progress + 1;
+      if (progress < workplace.steps) return { ...previous, progress };
+      const reward = workplace.employers[previous.employer].reward + task.extra;
+      return { ...previous, task: previous.task + 1, progress: 0, assembling: false,
+        payouts: [...previous.payouts.filter(entry => entry.time >= time - 32 * 86400000), { time, balance: workplace.balance + previous.earned + reward }],
+        earned: previous.earned + reward, dailyEarned: previous.dailyEarned + reward };
+    });
+  }
   const [reducedMotion, setReducedMotion] = useState(
     initialPreferences.reducedMotion,
   );
@@ -248,7 +309,8 @@ export function App() {
   useLayoutEffect(() => {
     window.scrollTo(0, scrollPositions.current.get(path) || 0);
   }, [path]);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    document.documentElement.style.colorScheme = theme;
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = reducedMotion
       ? "reduced"
@@ -264,12 +326,12 @@ export function App() {
     try {
       localStorage.setItem(
         preferenceKey,
-        JSON.stringify({ scenario, theme, reducedMotion }),
+        JSON.stringify({ scenario, reducedMotion, shift }),
       );
     } catch {
       /* The preview remains usable when storage is disabled. */
     }
-  }, [theme, scenario, reducedMotion]);
+  }, [theme, scenario, reducedMotion, shift]);
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => setNotice(""), 3800);
@@ -289,6 +351,7 @@ export function App() {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
   function back() {
+    if (guide.state === "open") { guide.close(); return; }
     if (sheet) {
       openSheet(null);
       return;
@@ -299,9 +362,16 @@ export function App() {
   useEffect(() => {
     let app: TelegramApp | undefined;
     const handleBack = () => back();
+    function syncTheme() {
+      if (ownTheme.current || !app || app.platform === "unknown") return;
+      try { if (["dark", "light"].includes(localStorage.getItem("wone-theme") || "")) return; } catch {}
+      if (app.colorScheme === "dark" || app.colorScheme === "light") applyTheme(app.colorScheme);
+    }
     function initialize() {
       app = window.Telegram?.WebApp as TelegramApp | undefined;
       if (!app) return;
+      syncTheme();
+      app.onEvent?.("themeChanged", syncTheme);
       app.ready?.();
       if (app.platform && app.platform !== "unknown") {
         app.expand?.();
@@ -324,13 +394,22 @@ export function App() {
     if (!app) sdk?.addEventListener("load", initialize, { once: true });
     return () => {
       sdk?.removeEventListener("load", initialize);
+      app?.offEvent?.("themeChanged", syncTheme);
       app?.BackButton?.offClick(handleBack);
     };
-  }, [path, sheet, theme]);
+  }, [path, sheet, theme, guide.state]);
+
+  if (guide.state === "checking") return <div className="guide-loading" role="status" aria-label="Загрузка"><BrandMark /></div>;
+  if (guide.state === "open") return <Guide close={guide.close} />;
 
   const context: DemoContext = {
     go,
+    openGuide: guide.open,
     back,
+    shift,
+    assemble,
+    selectEmployer: (employer) => setShift(previous => employer === previous.employer ? previous :
+      { ...previous, employer, task: 0, progress: 0, assembling: false }),
     scenario,
     setScenario,
     sheet,
@@ -354,33 +433,27 @@ export function App() {
         data-images={images}
       >
         <header className="app-chrome">
-          <button
-            className="icon-button"
-            aria-label="О демонстрации"
-            onClick={() => openSheet("settings")}
-          >
-            <Icon name="info" size={20} />
-          </button>
-          <button className="wordmark" onClick={() => go("home")}>
-            WONE<span>Дизайн-прототип</span>
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Настройки демонстрации"
-            onClick={() => openSheet("settings")}
-          >
-            <Icon name="more" size={22} />
-          </button>
+          <div className="chrome-inner">
+            <button className="brand" aria-label="WONE · Главная" onClick={() => go("home")}>
+              <BrandMark />
+            </button>
+            <div className="header-controls">
+              <Balance />
+              <button className="theme-toggle" aria-label="Сменить тему" aria-pressed={theme === "light"}
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                <Icon name="sun" size={20} /><Icon name="moon" size={20} />
+              </button>
+            </div>
+          </div>
         </header>
-        <main id="main-content">
+        <main id="main-content" className={["home", "work", "earn"].includes(path) ? "work-main" : "inner-main"}>
           <Boundary key={path}>
             <div className="page-enter" key={path}>
               {page(path)}
             </div>
           </Boundary>
         </main>
-        {!focused && (
-          <nav className="bottom-nav" aria-label="Основная навигация">
+                  <nav className="bottom-nav" aria-label="Основная навигация">
             {navigation.map((item) => (
               <button
                 key={item.id}
@@ -392,7 +465,6 @@ export function App() {
               </button>
             ))}
           </nav>
-        )}
         {sheet && (
           <Sheet
             title={
@@ -438,7 +510,7 @@ export function App() {
               <>
                 <div className="premium-total">
                   <Coin />
-                  <strong>{scenario === "new" ? "120" : "350"}</strong>
+                  <strong>{workplace.coins}</strong>
                 </div>
                 <p>Монеты для оформления профиля и компании.</p>
                 <div className="group">
@@ -461,33 +533,17 @@ export function App() {
             ) : sheet === "assets" || sheet === "wallet" ? (
               <>
                 <div className="wallet-summary">
-                  <small>
-                    {sheet === "assets" ? "Общий капитал" : "Доступно"}
+                  <small className={sheet === "assets" ? "pixel-label" : undefined}>
+                    {sheet === "assets" ? "АКТИВЫ" : "Доступно"}
                   </small>
                   <strong>
-                    {cash(
-                      scenario === "new"
-                        ? 5000
-                        : sheet === "assets"
-                          ? 38420
-                          : 24580,
-                    )}
+                    {cash(workplace.balance + shift.earned)}
                   </strong>
                 </div>
-                <Ledger
-                  items={
-                    scenario === "new"
-                      ? [
-                          ["Свободные средства", "$5 000"],
-                          ["Предприятия и товары", "$0"],
-                        ]
-                      : [
-                          ["Свободные средства", "$24 580"],
-                          ["Предприятия", "$10 600"],
-                          ["Товары", "$3 240"],
-                        ]
-                  }
-                />
+                <Ledger items={[
+                  ["Стартовый баланс", cash(workplace.balance)],
+                  ["Выплаты за заказы", cash(shift.earned)],
+                ]} />
                 <Button onClick={() => go("wallet")}>История операций</Button>
                 <p className="helper center">
                   Игровые доллары · тестовый баланс
@@ -547,7 +603,7 @@ function SectionlessScenario({
     <div className="scenario-setting">
       <h3>Состояние главной</h3>
       <Tabs
-        items={["Первый вход", "Есть бизнес"]}
+        items={["Без работы", "Устроен"]}
         value={scenario === "new" ? 0 : 1}
         onChange={(value) => change(value === 0 ? "new" : "owner")}
       />

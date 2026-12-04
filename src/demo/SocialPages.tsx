@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDemo, themes, type Theme } from "./context";
-import { cash } from "./data";
+import { cash, workplace, worldRanking } from "./data";
 import { Icon } from "./icons";
 import {
   Art,
@@ -302,12 +302,7 @@ export function Community({ rankings = false }: { rankings?: boolean }) {
         </div>
       ) : (
         <div className="group spaced">
-          {[
-            ["Atlas Mining", "$482 630", "Вычисления"],
-            ["МеталлТрейд", "$421 000", "Материалы"],
-            ["North Trade", "$318 400", "Торговля"],
-            ["Northline", "$38 420", "Электроника"],
-          ].map(([name, amount, role], index) => (
+          {worldRanking.map(([name, amount, role], index) => (
             <button
               className="row"
               key={name}
@@ -577,7 +572,7 @@ export function Journey() {
 }
 
 export function Settings() {
-  const { scenario, setScenario, go, reducedMotion, setReducedMotion, notify } =
+  const { openGuide, scenario, setScenario, go, reducedMotion, setReducedMotion, notify } =
     useDemo();
   const [publicProfile, setPublicProfile] = useState(true);
   return (
@@ -589,9 +584,10 @@ export function Settings() {
         Это дизайн-прототип. Меню открываются, а балансы и экономика используют
         тестовые данные.
       </Note>
-      <Section title="Состояние главной">
+      <Row icon="info" title="Инструкция" detail="Как начать играть" onClick={openGuide} />
+      <Section title="Состояние экрана работы">
         <Tabs
-          items={["Первый вход", "Есть бизнес"]}
+          items={["Без работы", "Устроен"]}
           value={scenario === "new" ? 0 : 1}
           onChange={(index) => setScenario(index === 0 ? "new" : "owner")}
         />
@@ -604,7 +600,7 @@ export function Settings() {
           <Row
             icon="sun"
             title="Оформление"
-            detail="Темы и акцентный цвет"
+            detail="Светлая и тёмная темы"
             onClick={() => go("appearance")}
           />
           <label className="toggle-row">
@@ -643,15 +639,7 @@ export function Settings() {
 }
 
 export function Appearance() {
-  const { theme, setTheme, go, notify } = useDemo();
-  const [accent, setAccent] = useState(
-    () =>
-      document.documentElement.style.getPropertyValue("--accent") || "#248ef2",
-  );
-  function chooseAccent(value: string) {
-    setAccent(value);
-    document.documentElement.style.setProperty("--accent", value);
-  }
+  const { theme, setTheme, go, shift } = useDemo();
   return (
     <>
       <Title back wallet={false}>
@@ -660,8 +648,7 @@ export function Appearance() {
       <div className="appearance-preview">
         <span className="preview-label">Предпросмотр</span>
         <div className="preview-balance">
-          $24 580 <Coin />
-          350
+          {cash(workplace.balance + shift.earned)} <Coin /> {workplace.coins}
         </div>
         <div className="preview-row">
           <Art name="workshop" />
@@ -697,42 +684,12 @@ export function Appearance() {
           ))}
         </div>
       </Section>
-      <Section title="Акцент">
-        <div className="accent-choices">
-          {[
-            ["#248ef2", "Синий"],
-            ["#7bb7a4", "Шалфей"],
-            ["#c59f70", "Песочный"],
-            ["#a9b5c8", "Серебристый"],
-          ].map(([value, name]) => (
-            <button
-              key={value}
-              aria-label={name}
-              aria-pressed={accent === value}
-              style={{ background: value }}
-              onClick={() => chooseAccent(value)}
-            >
-              {accent === value && <Icon name="check" size={18} />}
-            </button>
-          ))}
-        </div>
-      </Section>
-      <button
-        className="text-button"
-        onClick={() => {
-          chooseAccent("#248ef2");
-          setTheme("dark");
-          notify("Оформление возвращено к выбранному макету.");
-        }}
-      >
-        Сбросить оформление
-      </button>
     </>
   );
 }
 
 export function Wallet() {
-  const { scenario, notify } = useDemo();
+  const { shift, notify } = useDemo();
   const [tab, setTab] = useState(0);
   return (
     <>
@@ -741,38 +698,20 @@ export function Wallet() {
       </Title>
       <div className="wallet-summary">
         <small>Игровые доллары</small>
-        <strong>{cash(scenario === "new" ? 5000 : 24580)}</strong>
+        <strong>{cash(workplace.balance + shift.earned)}</strong>
         <span>Тестовый баланс</span>
       </div>
       <Tabs items={["История", "Активы"]} value={tab} onChange={setTab} />
       {tab === 0 ? (
         <div className="plain-list spaced">
-          <Row
-            icon="contract"
-            title="Заказ для Atlas"
-            detail="Сегодня · 12:40"
-            end={<span className="positive">+$1 200</span>}
-          />
-          <Row
-            icon="box"
-            title="Закупка компонентов"
-            detail="Сегодня · 11:15"
-            end="−$800"
-          />
-          <Row
-            icon="truck"
-            title="Доставка"
-            detail="Вчера · 18:20"
-            end="−$60"
-          />
+          <Row icon="wallet" title="Стартовый баланс" end={cash(workplace.balance)} />
+          {shift.earned > 0 && <Row icon="contract" title="Выплаты за заказы" end={"+" + cash(shift.earned)} />}
         </div>
       ) : (
         <Ledger
           items={[
-            ["Свободные средства", cash(scenario === "new" ? 5000 : 24580)],
-            ["Предприятия", scenario === "new" ? "$0" : "$10 600"],
-            ["Товары", scenario === "new" ? "$0" : "$3 240"],
-            ["Всего активов", scenario === "new" ? "$5 000" : "$38 420"],
+            ["Свободные средства", cash(workplace.balance + shift.earned)],
+            ["Всего активов", cash(workplace.balance + shift.earned)],
           ]}
         />
       )}

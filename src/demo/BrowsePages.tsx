@@ -518,7 +518,7 @@ const catalogGroups: {
     name: "Личное",
     links: [
       ["profile", "Профиль", "Твоя страница", "profile"],
-      ["sun", "Оформление", "Темы и акцент", "appearance"],
+      ["sun", "Оформление", "Светлая и тёмная темы", "appearance"],
       ["settings", "Настройки", "Режим демонстрации", "settings"],
     ],
   },
