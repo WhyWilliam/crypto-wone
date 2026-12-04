@@ -235,3 +235,16 @@ export const worldRanking = [
             ["North Trade", "$318 400", "Торговля"],
             ["Northline", "$38 420", "Электроника"],
           ] as const;
+
+
+export const companyFeed = [
+  { id: "orbit-hiring", company: "Orbit Works", icon: "world", type: "ВАКАНСИЯ",
+    title: "Нужны сборщики", description: "Сборка электроники · без опыта",
+    detail: "$65 за заказ", author: "Анна · руководитель", action: "Подробнее", route: "work" },
+  { id: "forma-news", company: "Forma Lab", icon: "business", type: "НОВОСТЬ",
+    title: "Расширяем производство", description: "Открываем новую линию модульных систем",
+    detail: "Новости компании", author: "Марк · владелец", action: "О компании", route: "company/assembly" },
+  { id: "volt-hiring", company: "Volt Industries", icon: "energy", type: "ВАКАНСИЯ",
+    title: "Собираем команду", description: "Производство блоков питания · обучение",
+    detail: "$65 за заказ", author: "Елена · директор", action: "Подробнее", route: "work" },
+] as const;

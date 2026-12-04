@@ -1,36 +1,16 @@
 import { useState } from "react";
 import { useDemo } from "./context";
 import { cash, contracts, homeActions, products, workplace, worldRanking } from "./data";
+import { CompanyFeed } from "./CompanyFeed";
 import { Icon } from "./icons";
 import { Button } from "./ui";
 
-const periods = [{ label: "1Д", days: 1 }, { label: "1Н", days: 7 }, { label: "1М", days: 30 }];
 function Assets() {
   const { shift, openSheet } = useDemo();
-  const [period, setPeriod] = useState(1);
-  const end = Date.now();
-  const range = periods[period].days * 86400000;
-  const start = end - range;
-  const columns = 24;
-  const rows = 8;
-  const heights = Array.from({ length: columns }, (_, i) => {
-    const until = start + range * (i + 1) / columns;
-    const latest = shift.payouts.filter(point => point.time <= until).at(-1);
-    return latest ? Math.ceil(rows * latest.balance / Math.max(1, workplace.balance + shift.earned)) : 0;
-  });
   return <section className="asset-overview">
     <h1 className="pixel-label">АКТИВЫ</h1>
     <button className="net-worth" onClick={() => openSheet("assets")} aria-label={`Посмотреть активы, ${cash(workplace.balance + shift.earned)}`}>{cash(workplace.balance + shift.earned)}</button>
     <p>{workplace.rank} · выполнено {shift.task} из {workplace.tasks.length} дел</p>
-    <div className="asset-plot" role="img" aria-label={`Динамика активов за ${periods[period].days} дн. Текущий баланс ${cash(workplace.balance + shift.earned)}`}>
-      {heights.map((height, col) => <span key={col} aria-hidden="true">{Array.from({ length: rows }, (_, row) =>
-        <i key={row} data-lit={rows - row <= height} />)}</span>)}
-      {!heights.some(Boolean) && <small>Здесь появятся твои выплаты</small>}
-    </div>
-    <div className="plot-foot"><span>Динамика активов</span>
-      <div role="group" aria-label="Период графика">{periods.map((option, i) =>
-        <button key={option.label} aria-label={`За ${option.days} дн.`} aria-pressed={i === period} onClick={() => setPeriod(i)}>{option.label}</button>)}</div>
-    </div>
   </section>;
 }
 
@@ -42,6 +22,7 @@ export function Dashboard() {
   return <div className="dashboard">
     <div className="dashboard-left">
       <Assets />
+      <CompanyFeed />
       <div className="daily-order">
         <div><small>Заказ дня · {company.minutes} минут</small><h2>{job?.title || "Все заказы выполнены"}</h2></div>
         <Button onClick={() => go("work")}>{job ? "К заказу " + cash(company.reward + job.extra) : "Итоги дня"}</Button>

@@ -16,7 +16,7 @@
   min-height: 100dvh;
   padding: max(24px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom));
 }
-.guide-top, .plot-foot, .daily-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.guide-top, .daily-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .guide-dots { display: flex; gap: 4px; }
 .guide-dots i { width: 15px; height: 15px; background: var(--surface-2); }
 .guide-dots i[data-done=true] { background: var(--accent); }
@@ -37,14 +37,7 @@
 .dashboard { display: grid; grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); align-items: start; gap: clamp(36px,6vw,90px); padding: 46px 0 20px; }
 .asset-overview .pixel-label { font-size: 14px; }
 .net-worth { display: block; font-size: clamp(48px,5.8vw,82px); font-weight: 750; line-height: 1.15; letter-spacing: -.065em; margin: 1px 0; }
-.asset-overview > p, .plot-foot > span, .feed-label { color: var(--secondary-text); font-size: 14px; }
-.asset-plot { display: grid; position: relative; grid-template-columns: repeat(24,minmax(0,1fr)); gap: 3px; margin-top: 22px; }
-.asset-plot > span { display: grid; gap: 3px; }
-.asset-plot i { display: block; aspect-ratio: 1; background: var(--surface-2); }
-.asset-plot i[data-lit=true] { background: var(--accent); }
-.asset-plot small { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); background: var(--bg); padding: 6px 12px; font-size: 13px; white-space: nowrap; color: var(--secondary-text); }
-.plot-foot button { font-size: 13px; color: var(--secondary-text); }
-.plot-foot button[aria-pressed=true] { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
+.asset-overview > p, .feed-label { color: var(--secondary-text); font-size: 14px; }
 .daily-order { clip-path: var(--step); background: var(--surface); padding: 17px 18px; margin-top: 4px; }
 .daily-order h2 { margin-top: 3px; font-size: 19px; }
 .daily-order .primary { width: auto; flex: none; padding-inline: 15px; }
@@ -78,3 +71,35 @@
   .guide-list li { padding: 8px 0; }
 }
 
+.company-feed { margin-top: 24px; min-width: 0; }
+.company-feed-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.company-feed-heading h2 { font-size: 21px; letter-spacing: -.04em; }
+.company-feed-heading > span { color: var(--secondary-text); font-size: 13px; }
+.company-feed-window { overflow: hidden; touch-action: pan-y; }
+.company-feed-track { display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: 12px; }
+.company-feed-track[data-animate=true] { transition: transform 500ms cubic-bezier(.22,.7,.25,1); }
+.company-post { background: var(--surface); clip-path: var(--step); padding: 18px; min-width: 0; }
+.company-post-top { display: flex; align-items: center; gap: 8px; }
+.company-post-top b { font-size: 15px; flex: 1; }
+.company-post-top > span { font-size: 13px; border: 1px solid var(--tile-line); padding: 2px 5px; border-radius: 2px; }
+.company-post h3 { font-size: clamp(22px,2.4vw,30px); margin: 18px 0 6px; letter-spacing: -.045em; }
+.company-post p { color: var(--secondary-text); font-size: 14px; min-height: 41px; }
+.company-post-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.company-post-action strong { font-size: 17px; }
+.company-post-action button { font-size: 14px; text-decoration: underline; text-underline-offset: 4px; padding-inline: 3px; }
+.company-post small { display: block; margin-top: 4px; color: var(--secondary-text); }
+.company-feed-dots { display: flex; justify-content: center; height: 44px; }
+.company-feed-dots button { display: grid; place-items: center; width: 44px; }
+.company-feed-dots i { display: block; width: 24px; height: 4px; border-radius: 2px; background: var(--tile-line); }
+.company-feed-dots [aria-pressed=true] i { background: var(--accent); }
+.dashboard-left { min-width: 0; }
+@media (max-width: 370px) {
+  .company-post { padding: 14px; }
+  .company-post-top { flex-wrap: wrap; }
+  .company-post-top b { font-size: 14px; }
+  .company-post-top > span { font-size: 13px; }
+  .company-post-action strong { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .company-feed-track[data-animate=true] { transition: none; }
+}
